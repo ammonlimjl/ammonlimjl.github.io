@@ -1,0 +1,28 @@
+/* Selling page: "How I help your flat sell for its best price" steps and listing photo portfolio */
+.best-price-head{max-width:720px}
+.price-steps{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.price-steps li{border-top:1px solid var(--border);padding-top:22px}
+.price-steps .number{margin-bottom:12px}
+.price-steps h3{margin-bottom:10px}
+.price-steps p{font-size:15px;line-height:1.7}
+.portfolio-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin:72px 0 22px}
+.portfolio-head h3{font:500 28px/1.2 Georgia,serif;letter-spacing:-.01em;margin:0 0 6px}
+.portfolio-head p{margin:0}
+.portfolio-head .text-button{flex:none;text-decoration:none}
+.portfolio{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:200px;gap:12px}
+.portfolio figure{position:relative;margin:0;overflow:hidden;border-radius:10px;background:#e4e8df}
+.portfolio figure:first-child{grid-column:span 2;grid-row:span 2}
+.portfolio img{display:block;width:100%;height:100%;object-fit:cover}
+.portfolio figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;padding:36px 14px 12px;
+  background:linear-gradient(#0e1a1200,#0e1a12b8);color:#fff;font:12px/1.3 Arial,sans-serif}
+.pf-place{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pf-place strong{font-size:14px;font-weight:700}
+.pf-place small{font-size:11px;opacity:.85}
+.pf-result{flex:none;padding:5px 10px;border-radius:999px;background:#b54c2b;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+.pf-result.now{background:#fffdf8;color:#26372d}
+@media(prefers-reduced-motion:no-preference){
+  .portfolio img{transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .portfolio figure:hover img{transform:scale(1.04)}
+}
+@media(max-width:960px){.price-steps{grid-template-columns:1fr;gap:8px}.portfolio{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:170px}}
+@media(max-width:560px){.price-steps{grid-template-columns:1fr;gap:8px}.portfolio-head{display:block;margin-top:48px}.portfolio-head .text-button{display:inline-block;margin-top:10px}.portfolio{grid-auto-rows:140px;gap:8px}.portfolio figcaption{top:0;flex-direction:column-reverse;justify-content:space-between;align-items:flex-start;padding:8px 10px 9px;background:linear-gradient(#0e1a1200 40%,#0e1a12c4)}.pf-place strong{font-size:13px}.pf-place small{display:none}.pf-result{font-size:10px;padding:4px 8px}}
