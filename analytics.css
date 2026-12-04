@@ -9,6 +9,8 @@
 .analytics-actions{display:flex;gap:8px}
 .analytics-actions button{flex:1;padding:9px 10px;background:#fff;border:1px solid #aeb6aa;border-radius:5px}
 .analytics-actions button:hover{background:#edf0e7}
+.analytics-actions button[data-choice="accepted"]{background:#26372d;border-color:#26372d;color:#fff}
+.analytics-actions button[data-choice="accepted"]:hover{background:#344d3d;border-color:#344d3d}
 .analytics-choice :is(a,button):focus-visible{outline:2px solid #263c30;outline-offset:3px}
 .analytics-preferences{background:none;border:0;padding:0;color:#626c62;font:13px/1.5 Arial,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:768px){.analytics-choice{left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));width:auto;max-width:none;max-height:calc(100dvh - 160px - env(safe-area-inset-bottom))}}
