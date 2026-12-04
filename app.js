@@ -118,7 +118,46 @@ async function renderListings() {
     </article>
   `).join('');
 
+  if (grid.closest('#cases')) autoSwipe(grid);
+}
 
+/* Home track record: move on one card every few seconds, then loop back to the
+   start. Holds while a mouse is over it, for a while after someone touches,
+   swipes or scrolls it, while it has keyboard focus, and while it is off screen. */
+function autoSwipe(el) {
+  const DELAY = 3500, AFTER_TOUCH = 8000;
+  let visible = !('IntersectionObserver' in window), hovering = false, focused = false;
+  let readyAt = Date.now() + DELAY;
+  const resume = () => { readyAt = Math.max(readyAt, Date.now() + DELAY); };
+
+  const advance = () => {
+    const max = el.scrollWidth - el.clientWidth;
+    if (max < 4) return;
+    if (el.scrollLeft >= max - 4) { el.scrollTo({ left: 0, behavior: 'smooth' }); return; }
+    const left = el.getBoundingClientRect().left;
+    const next = [...el.children]
+      .map(card => card.getBoundingClientRect().left - left + el.scrollLeft)
+      .find(x => x > el.scrollLeft + 4);
+    el.scrollTo({ left: Math.min(next ?? max, max), behavior: 'smooth' });
+  };
+
+  setInterval(() => {
+    if (!visible || hovering || focused || document.hidden || Date.now() < readyAt) return;
+    advance();
+    readyAt = Date.now() + DELAY;
+  }, 250);
+
+  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(type =>
+    el.addEventListener(type, () => { readyAt = Date.now() + AFTER_TOUCH; }, { passive: true }));
+  el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hovering = true; });
+  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovering = false; resume(); } });
+  el.addEventListener('focusin', () => { focused = el.matches(':focus-visible') || !!el.querySelector(':focus-visible'); });
+  el.addEventListener('focusout', () => { focused = false; resume(); });
+  document.addEventListener('visibilitychange', resume);
+  if (!visible) new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) resume();
+  }, { threshold: 0.5 }).observe(el);
 }
 
 /* ─── ACTIVE LISTINGS: render from JSON ─────────────────────────────────── */
