@@ -1,9 +1,39 @@
 {
   "_meta": {
     "description": "Dated editorial summaries linking to primary sources. Run python3 scripts/render-news.py after editing.",
-    "updated": "2026-11-18"
+    "updated": "2026-12-04"
   },
   "items": [
+    {
+      "id": "hip-2-older-flats",
+      "tag": "Upgrading",
+      "date": "3 December 2026",
+      "published": "2026-12-03",
+      "title": "Older flats to get a second round of upgrading under HIP 2",
+      "excerpt": "Flats around 60 to 70 years old will get a second round of HDB\u2019s Home Improvement Programme, with the first batch to be announced in 2027. Essential works, such as scans for hidden concrete damage and window safety checks, are fully funded for Singapore Citizen households. The full set of optional items, like new bedroom doors, costs owners about $1,000 to $2,500 depending on flat type. If you\u2019re buying an older flat, check where it is in the upgrading cycle.",
+      "source": "HDB",
+      "sourceUrl": "https://www.hdb.gov.sg/hdb-pulse/news/2026/announcement-of-scope-for-hip-2",
+      "image": "/Track%20Records/415-ang-mo-kio.jpg",
+      "imageAlt": "Empty living room of an older HDB flat",
+      "imageCaption": "Older HDB flat \u00b7 Illustrative photo",
+      "imageWidth": "1000",
+      "imageHeight": "1333"
+    },
+    {
+      "id": "conversion-scheme-december-2026",
+      "tag": "Buying eligibility",
+      "date": "1 December 2026",
+      "published": "2026-12-01",
+      "title": "Tighter rules for buying combined (converted) flats",
+      "excerpt": "From 1 December 2026, converted flats of 114 sqm or more need a household of at least five related owners or occupiers, and smaller ones need at least two. Owners of existing converted flats can still sell to today\u2019s eligible buyers, but the new rules apply when those buyers resell. You can spot a converted flat by the \u201cADJ\u201d prefix in HDB\u2019s Check Flat Details e-Service.",
+      "source": "HDB",
+      "sourceUrl": "https://www.hdb.gov.sg/hdb-pulse/news/2026/revision-of-hdb-conversion-scheme",
+      "image": "/art/buy-skyline-watercolor.jpg",
+      "imageAlt": "Watercolour of HDB blocks under a blue sky",
+      "imageCaption": "HDB blocks \u00b7 Illustration",
+      "imageWidth": "1400",
+      "imageHeight": "760"
+    },
     {
       "id": "november-bto-2026-results",
       "tag": "BTO results",

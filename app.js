@@ -131,7 +131,7 @@ async function renderActiveListings() {
   catch (e) { console.warn('Active listings load failed', e); return; }
 
   grid.innerHTML = data.listings.map(l => {
-    const waText = `Hi Ammon, I'm interested in ${l.address} (${l.flatType}, ${l.priceFull}). Can we chat?`;
+    const waText = `Hi Ammon, I'm interested in ${l.address} (${l.flatType}). Can we chat?`;
     const badges = (l.badges || []).slice(0, 3).map(b => `<span class="active-card-badge">${esc(b)}</span>`).join('');
     return `
       <article class="active-card">
@@ -139,10 +139,6 @@ async function renderActiveListings() {
           <img class="active-card-img" src="${encodePath(l.hero)}" alt="${esc(l.address)} ${esc(l.flatType)} HDB for sale" loading="lazy">
           <span class="active-card-status">FOR SALE</span>
           <div class="active-card-badges">${badges}</div>
-          <div class="active-card-price-overlay">
-            <span class="price">${esc(l.price)}</span>
-            <span class="psf">S$ ${l.psf} psf</span>
-          </div>
         </a>
         <div class="active-card-body">
           <div class="active-card-town">${esc(l.town)}</div>
