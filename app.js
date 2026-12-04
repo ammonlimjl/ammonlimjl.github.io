@@ -121,43 +121,57 @@ async function renderListings() {
   if (grid.closest('#cases')) autoSwipe(grid);
 }
 
-/* Home track record: move on one card every few seconds, then loop back to the
-   start. Holds while a mouse is over it, for a while after someone touches,
-   swipes or scrolls it, while it has keyboard focus, and while it is off screen. */
+/* Home track record: a slow, continuous carousel that loops without a seam.
+   The cards are repeated once so the strip can wrap round. It eases to a stop
+   while a mouse is over it or it has keyboard focus, gives way to anyone who
+   swipes or scrolls it, and only moves while it is on screen. */
 function autoSwipe(el) {
-  const DELAY = 3500, AFTER_TOUCH = 8000;
+  const SPEED = 30; // pixels per second
+  const cards = [...el.children];
+  if (cards.length < 2) return;
+  cards.forEach(card => {
+    const copy = card.cloneNode(true);
+    copy.setAttribute('aria-hidden', 'true');
+    copy.inert = true;
+    el.appendChild(copy);
+  });
+  el.classList.add('is-carousel');
+  const loopWidth = () => el.children[cards.length].offsetLeft - cards[0].offsetLeft;
+
   let visible = !('IntersectionObserver' in window), hovering = false, focused = false;
-  let readyAt = Date.now() + DELAY;
-  const resume = () => { readyAt = Math.max(readyAt, Date.now() + DELAY); };
+  let heldUntil = 0, pos = el.scrollLeft, lastSet = el.scrollLeft, speed = 0, last = performance.now();
+  const hold = ms => { heldUntil = Math.max(heldUntil, Date.now() + ms); speed = 0; };
 
-  const advance = () => {
-    const max = el.scrollWidth - el.clientWidth;
-    if (max < 4) return;
-    if (el.scrollLeft >= max - 4) { el.scrollTo({ left: 0, behavior: 'smooth' }); return; }
-    const left = el.getBoundingClientRect().left;
-    const next = [...el.children]
-      .map(card => card.getBoundingClientRect().left - left + el.scrollLeft)
-      .find(x => x > el.scrollLeft + 4);
-    el.scrollTo({ left: Math.min(next ?? max, max), behavior: 'smooth' });
+  const frame = now => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (Date.now() >= heldUntil) {
+      if (Math.abs(el.scrollLeft - lastSet) > 2) pos = el.scrollLeft;
+      const target = visible && !hovering && !focused ? SPEED : 0;
+      speed += (target - speed) * Math.min(1, dt * 2.5);
+      if (speed > 0.2) {
+        pos += speed * dt;
+        const w = loopWidth();
+        if (w > 0 && pos >= w) pos -= w;
+        el.scrollLeft = pos;
+        lastSet = el.scrollLeft;
+      }
+    }
+    requestAnimationFrame(frame);
   };
+  requestAnimationFrame(frame);
 
-  setInterval(() => {
-    if (!visible || hovering || focused || document.hidden || Date.now() < readyAt) return;
-    advance();
-    readyAt = Date.now() + DELAY;
-  }, 250);
-
+  el.addEventListener('scroll', () => {
+    if (Math.abs(el.scrollLeft - lastSet) > 2) hold(1500);
+  }, { passive: true });
   ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(type =>
-    el.addEventListener(type, () => { readyAt = Date.now() + AFTER_TOUCH; }, { passive: true }));
+    el.addEventListener(type, () => hold(2500), { passive: true }));
+  el.addEventListener('touchend', () => hold(2500), { passive: true });
   el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') hovering = true; });
-  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovering = false; resume(); } });
+  el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hovering = false; });
   el.addEventListener('focusin', () => { focused = el.matches(':focus-visible') || !!el.querySelector(':focus-visible'); });
-  el.addEventListener('focusout', () => { focused = false; resume(); });
-  document.addEventListener('visibilitychange', resume);
-  if (!visible) new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) resume();
-  }, { threshold: 0.5 }).observe(el);
+  el.addEventListener('focusout', () => { focused = false; });
+  if (!visible) new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(el);
 }
 
 /* ─── ACTIVE LISTINGS: render from JSON ─────────────────────────────────── */

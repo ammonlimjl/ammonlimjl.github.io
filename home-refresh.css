@@ -28,3 +28,4 @@
   #home .hero-cta{grid-column:1/-1;grid-row:4}
 }
 @media(max-width:360px){#home{column-gap:14px}#home .credential-cards .stat-num{font-size:17px}}
+#cases #listingsGrid.is-carousel,.editorial-homepage #cases #listingsGrid.is-carousel{scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;padding-bottom:4px}#cases #listingsGrid.is-carousel::-webkit-scrollbar{display:none}
