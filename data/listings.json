@@ -27,6 +27,17 @@
       "achievementValue": "ZERO COV"
     },
     {
+      "id": "punggol-327c",
+      "photo": "Track Records/327C PUNGGOL 3RM BOUGHT WITH ZERO COV.jpg",
+      "alt": "327C Punggol 3-room bought with zero COV",
+      "town": "Punggol",
+      "block": "Blk 327C",
+      "flatType": "3-Room HDB",
+      "deal": "BOUGHT",
+      "achievementLabel": "BOUGHT WITH",
+      "achievementValue": "ZERO COV"
+    },
+    {
       "id": "punggol-405b",
       "photo": "Track Records/405B PUNGGOL 2RM SOLD IN 1 VIEWING.jpg",
       "alt": "405B Punggol HDB sold in 1 viewing",
