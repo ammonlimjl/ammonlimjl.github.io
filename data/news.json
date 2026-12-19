@@ -1,9 +1,56 @@
 {
   "_meta": {
     "description": "Dated editorial summaries linking to primary sources. Run python3 scripts/render-news.py after editing.",
-    "updated": "2026-12-04"
+    "updated": "2026-12-19"
   },
   "items": [
+    {
+      "id": "million-dollar-resales-2026",
+      "tag": "Resale market",
+      "date": "19 December 2026",
+      "published": "2026-12-19",
+      "title": "Million-dollar resale flats pass 2,000 this year",
+      "excerpt": "HDB\u2019s resale records show 2,071 flats sold for $1 million or more in 2026 so far, up from 1,593 in the whole of 2025. A high-floor 4-room flat at Blk 94 Dawson Road sold for $1.6 million in December, the highest 4-room price in HDB\u2019s published data, which goes back to 2017. Even so, about 92% of this year\u2019s resales were below $1 million. Top-end prices say little about your own flat, so compare similar units nearby.",
+      "source": "HDB resale data on data.gov.sg",
+      "sourceUrl": "https://data.gov.sg/datasets/d_8b84c4ee58e3cfc0ece0d773c8ca6abc/view",
+      "linkText": "See the data \u2197",
+      "image": "/art/buy-towers-watercolor.jpg",
+      "imageAlt": "Watercolour of tall HDB towers",
+      "imageCaption": "HDB towers \u00b7 Illustration",
+      "imageWidth": "1023",
+      "imageHeight": "1537"
+    },
+    {
+      "id": "resale-spouse-consent-court-case",
+      "tag": "Selling",
+      "date": "11 December 2026",
+      "published": "2026-12-11",
+      "title": "Seller ordered to complete HDB sale after his wife refused consent",
+      "excerpt": "A sole owner granted an OTP on his $1.45 million flat, but his wife, listed as an essential occupier, would not sign HDB\u2019s spousal consent form, so HDB cancelled the resale. The High Court ordered him to complete the sale and pay the buyers late completion interest of 8% a year. It could not order his wife to sign, so the sale still needs her endorsement. If you\u2019re selling, make sure your spouse and any essential occupiers agree before you grant an OTP.",
+      "source": "The Straits Times, via AsiaOne",
+      "sourceUrl": "https://www.asiaone.com/singapore/young-couple-win-court-order-force-sale-145m-hdb-flat-after-sellers-wife-refuses-consent",
+      "linkText": "Read on AsiaOne \u2197",
+      "image": "/art/heartland-sunset-watercolor.jpg",
+      "imageAlt": "Watercolour of curved HDB blocks beside a river at sunset",
+      "imageCaption": "HDB estate \u00b7 Illustration",
+      "imageWidth": "1400",
+      "imageHeight": "932"
+    },
+    {
+      "id": "bto-supply-2027",
+      "tag": "BTO supply",
+      "date": "10 December 2026",
+      "published": "2026-12-10",
+      "title": "About 20,000 BTO flats in 2027, including a record 7,400 2-room Flexi flats",
+      "excerpt": "HDB will launch about 20,000 BTO flats over three sales exercises in 2027, in line with each of the past three years. Close to 40% will be 2-room Flexi flats, the most in any year so far, and about 3,800 will have waiting times of under three years. Towns include Bedok, Bishan, Bukit Merah, Tampines, Tengah and Toa Payoh. If you need a home sooner, weigh these waiting times against buying resale.",
+      "source": "HDB",
+      "sourceUrl": "https://www.hdb.gov.sg/hdb-pulse/news/2026/hdb-to-launch-around-20000-bto-flats-in-2027",
+      "image": "/Newscard/BTO%20Construction.jpeg",
+      "imageAlt": "Residential towers under construction with cranes",
+      "imageCaption": "Illustrative construction photo \u00b7 Not a 2027 project",
+      "imageWidth": "720",
+      "imageHeight": "540"
+    },
     {
       "id": "hip-2-older-flats",
       "tag": "Upgrading",
