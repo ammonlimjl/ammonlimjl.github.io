@@ -79,7 +79,7 @@ footer .in{max-width:660px;margin:0 auto}
   .main figure.sq img{aspect-ratio:1/1}
   .main figure.fl img{object-position:40% 50%}
   .main figure.fr img{object-position:50% 50%}
-  .main figure.reveal:not(.fl):not(.fr),.pull,.duo,.bio{clear:both}
+  .main figure.reveal:not(.fl):not(.fr),.pull,.duo,.bio,.take{clear:both}
 }
 /* ---------- desktop ---------- */
 @media (min-width:1040px){
@@ -117,6 +117,37 @@ footer .in{max-width:660px;margin:0 auto}
   .duo table{margin:4px 0 0}
   .duo .aside{margin:4px 0 0}
 }
+/* ---------- polish ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;width:0;background:#B5462A;z-index:50;transition:width .1s linear}
+.main{counter-reset:sec}
+.main h2[id]::before{counter-increment:sec;content:"0" counter(sec);display:block;font-family:'Inter',sans-serif;font-size:12px;font-weight:600;letter-spacing:.18em;color:#B5462A;margin-bottom:8px}
+.pull{position:relative;padding-top:30px}
+.pull::before{content:"“";position:absolute;top:-30px;left:50%;transform:translateX(-50%);background:#FFFDF8;padding:0 14px;font-size:60px;line-height:1;color:#B5462A;font-style:normal;font-family:Georgia,serif}
+.main figure.chartfig{background:#F7F2E9;padding:18px 18px 12px;border-radius:3px}
+.main figure.chartfig figcaption{margin-top:10px}
+.aside{background:#FBF4EC;border-left:3px solid #B5462A;padding:14px 18px;border-radius:0 3px 3px 0}
+.keys div{padding:12px 12px 12px 14px;border-left:1px solid #E2DBCF}
+.keys div:first-child{border-left:0;padding-left:0}
+.take{background:#1F3B2E;color:#F4EFE6;padding:26px 28px 8px;margin:34px 0;border-radius:3px}
+.take h2{color:#fff;margin-top:0}
+.take h2::before{color:#E9A27F !important}
+
+.take .takefig{margin:0 0 16px} .take .takefig figcaption{color:#C9BFAF}
+@media (min-width:1040px){ .take .takefig{float:right;width:42%;margin:4px 0 16px 28px} .take .takefig img{aspect-ratio:1/1;object-fit:cover} .take .sign{clear:both} }
+.take .sign{font-style:italic;font-size:28px;color:#E9A27F;margin:4px 0 18px}
+.railcard{display:none}
+.mobilebar{position:fixed;left:12px;right:12px;bottom:12px;z-index:40;display:block;text-align:center;background:#1F3B2E;color:#fff;font-family:'Inter',sans-serif;font-size:15px;font-weight:600;padding:14px;text-decoration:none;box-shadow:0 10px 30px -10px rgba(0,0,0,.45);transform:translateY(140%);transition:transform .35s ease}
+.mobilebar.show{transform:none}
+.morelinks{font-family:'Inter',sans-serif;font-size:14px;margin-top:10px}
+.morelinks a{color:#1F3B2E;margin-right:18px}
+@media (min-width:1040px){
+  .mobilebar{display:none}
+  .railcard{display:flex;gap:10px;align-items:center;margin-bottom:22px;padding-bottom:16px;border-bottom:1px solid #E2DBCF}
+  .railcard img{width:44px;height:44px;border-radius:50%;object-fit:cover}
+  .railcard b{display:block;font-size:14px;color:#1d1b18}
+  .railcard span{font-size:12px;color:#6f685f}
+  .main figure.chartfig{padding:24px 26px 14px}
+}
 
 .anim .chart .ln{stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset 2s cubic-bezier(.5,0,.2,1)}
 .anim .chart.in .ln{stroke-dashoffset:0}
@@ -127,6 +158,7 @@ footer .in{max-width:660px;margin:0 auto}
 .anim .reveal{opacity:0;transform:translateY(14px);transition:opacity .8s ease,transform .8s ease}.anim .reveal.in{opacity:1;transform:none}
 
 </style></head><body>
+<div class="progress" aria-hidden="true"></div>
 <div class="mast"><a href="/">Ammon Lim</a><a href="/research/" style="opacity:.75;font-weight:500">Research</a><a class="wa" href="https://wa.me/6580989441" target="_blank" rel="noopener">WhatsApp</a></div>
 <header class="head">
 <div class="rubric">Research · Newer vs older</div>
@@ -137,6 +169,7 @@ footer .in{max-width:660px;margin:0 auto}
 <figure class="herofig reveal"><img src="img/hero-v2.jpg" alt="A newer and an older HDB block side by side" width="1344" height="756"><figcaption>A newer block beside an older one. In most non-mature towns, the price gap between them is about $65,000.</figcaption></figure>
 <div class="layout">
 <aside class="rail">
+  <div class="railcard"><img src="img/ammon.jpg" alt=""><div><b>Ammon Lim</b><span>Specialising in HDB resale</span></div></div>
   <div class="lbl">In this piece</div>
   <ol><li><a href="#compared">What I compared</a></li><li><a href="#boom">The boom, 2020 to 2025</a></li><li><a href="#slump">The slump, 2013 to 2019</a></li><li><a href="#every">Every five-year period</a></li><li><a href="#take">My take</a></li><li><a href="#limits">What this doesn't tell you</a></li></ol>
   <a class="wa" href="https://wa.me/6580989441?text=Hi%20Ammon%2C%20I%20read%20your%20article%20on%20newer%20vs%20older%20HDB%20flats.%20Could%20you%20check%20my%20block%3F%20Block%20and%20street%3A%20___%20Town%3A%20___%20Flat%20type%3A%20___" target="_blank" rel="noopener">Send me your block number</a>
@@ -150,7 +183,7 @@ footer .in{max-width:660px;margin:0 auto}
 <p>I took 4-room flats in non-mature towns like Sengkang, Punggol, Yishun, Woodlands, Bukit Panjang and Jurong West. In each town, I compared flats that had just hit MOP with flats 15 to 34 years old, bought in the same year, and followed their prices for five years. Each block is compared with its own earlier prices, and I used middle values rather than averages, so a few unusual sales don't skew things.</p>
 <h2 id="boom">In the boom, the newer flat kept its premium but didn't grow it</h2>
 <p>From 2020 to 2025, the newer flat went from about $435k to $638k. The older one went from $355k to $553k. In dollars, that's almost the same gain: $203k against $198k.</p>
-<figure class="reveal"><div class="legend"><span><i style="background:#B5462A"></i>Just hit MOP</span><span><i style="background:#1F3B2E"></i>15 to 34 years old</span></div><svg viewBox="0 0 680 360" role="img" aria-label="Typical 4-room prices 2020 to 2025" class="chart" style="font-family:'Inter',sans-serif">
+<figure class="reveal chartfig"><div class="legend"><span><i style="background:#B5462A"></i>Just hit MOP</span><span><i style="background:#1F3B2E"></i>15 to 34 years old</span></div><svg viewBox="0 0 680 360" role="img" aria-label="Typical 4-room prices 2020 to 2025" class="chart" style="font-family:'Inter',sans-serif">
 <line x1="64" x2="606" y1="310.0" y2="310.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="314.0" text-anchor="end" font-size="12" fill="#8C857B">$300k</text>
 <line x1="64" x2="606" y1="240.0" y2="240.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="244.0" text-anchor="end" font-size="12" fill="#8C857B">$400k</text>
 <line x1="64" x2="606" y1="170.0" y2="170.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="174.0" text-anchor="end" font-size="12" fill="#8C857B">$500k</text>
@@ -180,7 +213,7 @@ footer .in{max-width:660px;margin:0 auto}
 <figure class="reveal wide"><img src="img/pair-jurongwest-2.jpg" alt="An older HDB slab block under rain trees with a 2000s tower behind it, seen from across the road" width="1200" height="675" loading="lazy"><figcaption>An older slab block next to a 2000s point block, much like the Jurong West pair in this section. From 2013 to 2019, prices slid for six years.</figcaption></figure>
 <h2 id="slump">In the slump, timing mattered more than age</h2>
 <p>Prices peaked in 2013, the year that round of cooling measures took effect, and slid until 2019. Over the whole fall, both flats lost about 21%. The newer flat lost a bit more in dollars, simply because it cost more to start with.</p>
-<figure class="reveal"><div class="legend"><span><i style="background:#B5462A"></i>Just hit MOP</span><span><i style="background:#1F3B2E"></i>15 to 34 years old</span></div><svg viewBox="0 0 680 360" role="img" aria-label="Typical 4-room prices 2013 to 2019" class="chart" style="font-family:'Inter',sans-serif">
+<figure class="reveal chartfig"><div class="legend"><span><i style="background:#B5462A"></i>Just hit MOP</span><span><i style="background:#1F3B2E"></i>15 to 34 years old</span></div><svg viewBox="0 0 680 360" role="img" aria-label="Typical 4-room prices 2013 to 2019" class="chart" style="font-family:'Inter',sans-serif">
 <line x1="64" x2="606" y1="310.0" y2="310.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="314.0" text-anchor="end" font-size="12" fill="#8C857B">$300k</text>
 <line x1="64" x2="606" y1="254.0" y2="254.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="258.0" text-anchor="end" font-size="12" fill="#8C857B">$350k</text>
 <line x1="64" x2="606" y1="198.0" y2="198.0" stroke="#E9E3D8" stroke-width="1"/><text x="54" y="202.0" text-anchor="end" font-size="12" fill="#8C857B">$400k</text>
@@ -211,7 +244,7 @@ footer .in{max-width:660px;margin:0 auto}
 <div class="duo"><table class=""><thead><tr><th>Bought in</th><th class="num">Newer, to 2019</th><th class="num">Older, to 2019</th><th class="num">Lost less</th></tr></thead><tbody><tr><td>2013 (peak)</td><td class="num">-$98k (-21%)</td><td class="num">-$90k (-22%)</td><td class="num">About even</td></tr><tr><td>2014</td><td class="num">-$25k (-6%)</td><td class="num">-$60k (-16%)</td><td class="num">Newer</td></tr><tr><td>2015</td><td class="num">-$16k (-3%)</td><td class="num">-$36k (-10%)</td><td class="num">Newer</td></tr><tr><td>2016</td><td class="num">-$19k (-4%)</td><td class="num">-$33k (-9%)</td><td class="num">About even</td></tr></tbody></table><p class="aside"><b>A real example</b>In Jurong West, Block 676A on Street 64, built 2008, went from $463k to $365k. Block 413 on Street 42, built 1984, went from $411k to $325k.</p></div>
 <h2 id="every">I checked every five-year period, not just the good ones</h2>
 <p>Two periods can tell any story you want, so I ran the same comparison for all 14 five-year periods since 2008. The newer flat came out clearly ahead in 4 of them, the older flat in 4, and 6 were within $10k either way. Across all of them, the typical difference was about $4,000. That's a coin flip, for a flat that cost about $65,000 more.</p>
-<figure class="reveal"><svg viewBox="0 0 680 444" role="img" aria-label="Difference in five-year dollar gain, newer minus older flat, each period 2008 to 2026" class="chart" style="font-family:'Inter',sans-serif">
+<figure class="reveal chartfig"><svg viewBox="0 0 680 444" role="img" aria-label="Difference in five-year dollar gain, newer minus older flat, each period 2008 to 2026" class="chart" style="font-family:'Inter',sans-serif">
 <line x1="92.0" x2="92.0" y1="6" y2="402" stroke="#E9E3D8" stroke-width="1"/><text x="92.0" y="420" text-anchor="middle" font-size="12" fill="#8C857B">-$30k</text>
 <line x1="220.5" x2="220.5" y1="6" y2="402" stroke="#E9E3D8" stroke-width="1"/><text x="220.5" y="420" text-anchor="middle" font-size="12" fill="#8C857B">-$15k</text>
 <line x1="349.0" x2="349.0" y1="6" y2="402" stroke="#8C857B" stroke-width="1.4"/><text x="349.0" y="420" text-anchor="middle" font-size="12" fill="#8C857B">$0k</text>
@@ -263,16 +296,20 @@ footer .in{max-width:660px;margin:0 auto}
 </svg><figcaption>Difference in five-year dollar gain, newer minus older. Non-mature 4-room flats, 85,103 comparisons, Jan 2008 to Nov 2026. Grey bars are within $10k, about even.</figcaption></figure>
 <p class="aside"><b>Curious about your own block?</b>Send me the block number and town on <a href="https://wa.me/6580989441?text=Hi%20Ammon%2C%20I%20read%20your%20article%20on%20newer%20vs%20older%20HDB%20flats.%20Could%20you%20check%20my%20block%3F%20Block%20and%20street%3A%20___%20Town%3A%20___%20Flat%20type%3A%20___" target="_blank" rel="noopener" style="color:#B5462A">WhatsApp</a>, and I'll run the same comparison for it.</p>
 <figure class="reveal wide"><img src="img/aerial.jpg" alt="Aerial view of an HDB town with older and newer blocks" width="1344" height="756" loading="lazy"><figcaption>Older and newer blocks side by side across a non-mature town.</figcaption></figure>
+<div class="take reveal">
 <h2 id="take">My take</h2>
-<figure class="reveal fr sq"><img src="img/keys.jpg" alt="House keys on a table beside a floor plan and a cup of kopi" width="1344" height="756" loading="lazy"><figcaption>Whichever you choose, check what that block has actually sold for recently.</figcaption></figure>
+<figure class="fr sq takefig"><img src="img/keys.jpg" alt="House keys on a table beside a floor plan and a cup of kopi" width="1344" height="756" loading="lazy"><figcaption>Whichever you choose, check what that block has actually sold for recently.</figcaption></figure>
 <p>If you'd like the newer flat and can afford the top-up, the data says it hasn't been a bad deal. You've usually got the extra back when you sold.</p>
 <p>If you can't, I wouldn't feel bad about the older one. In these towns it has made about the same money for less, and in booms it grew faster for what you paid.</p>
 <p>Mature estates are a different story, where the newer flat has done clearly better. I'll write about that separately.</p>
+<p class="sign">Ammon</p>
+</div>
 <h2 id="limits">What this doesn't tell you</h2>
 <ul class="limits"><li>It's past data, not a forecast.</li><li>Block prices are middle values of different units in the same block, not the same flat resold.</li><li>The 2013 group of newer flats is small (38 blocks), because few flats were built in 2007 and 2008.</li><li>Towns vary. In the boom, the newer flat came out slightly ahead in Sengkang, Punggol and Hougang, and the older one did in Yishun, Jurong West, Sembawang and Bukit Panjang.</li><li>Data for 2026 runs to November.</li></ul>
 <div class="bio"><img src="img/ammon.jpg" alt="Ammon Lim"><p style="margin:0">I'm Ammon, specialising in HDB resale. I like to check the numbers before giving an opinion, and this was one of those checks.</p></div>
-<div class="cta"><b>Want me to check your block?</b><br>Send me your block number and town. I'll show you how your block has done over the past five years against the flats around it, the same way I did in this article.<br><a href="https://wa.me/6580989441?text=Hi%20Ammon%2C%20I%20read%20your%20article%20on%20newer%20vs%20older%20HDB%20flats.%20Could%20you%20check%20my%20block%3F%20Block%20and%20street%3A%20___%20Town%3A%20___%20Flat%20type%3A%20___" target="_blank" rel="noopener">Send me your block number</a></div>
+<div class="cta"><b>Want me to check your block?</b><br>Send me your block number and town. I'll show you how your block has done over the past five years against the flats around it, the same way I did in this article.<br><a href="https://wa.me/6580989441?text=Hi%20Ammon%2C%20I%20read%20your%20article%20on%20newer%20vs%20older%20HDB%20flats.%20Could%20you%20check%20my%20block%3F%20Block%20and%20street%3A%20___%20Town%3A%20___%20Flat%20type%3A%20___" target="_blank" rel="noopener">Send me your block number</a><div class="morelinks"><a href="/research/">More research</a><a href="/news/">HDB news</a><a href="/">ammonlim.com</a></div></div>
 </article>
+<a class="mobilebar" href="https://wa.me/6580989441?text=Hi%20Ammon%2C%20I%20read%20your%20article%20on%20newer%20vs%20older%20HDB%20flats.%20Could%20you%20check%20my%20block%3F%20Block%20and%20street%3A%20___%20Town%3A%20___%20Flat%20type%3A%20___" target="_blank" rel="noopener">Send me your block number</a>
 </div>
 <footer><div class="in"><p>Ammon Lim · CEA Reg. No. R065633I · +65 8098 9441<br>Singapore Estate Agency Pte Ltd · CEA Licence No. L3009643J</p>
 <p>General information, not financial advice. Past results don't guarantee future prices.</p></div></footer>
@@ -293,5 +330,14 @@ footer .in{max-width:660px;margin:0 auto}
     links.forEach(function(a,i){ a.classList.toggle('on', i===cur); }); }
   window.addEventListener('scroll',function(){ if(!ticking){ ticking=true; requestAnimationFrame(update); } },{passive:true});
   update();
+})();
+</script>
+<script>
+(function(){
+  var bar=document.querySelector('.progress'), mb=document.querySelector('.mobilebar'), cta=document.querySelector('.cta');
+  function f(){ var h=document.documentElement, max=h.scrollHeight-innerHeight, y=scrollY||h.scrollTop;
+    if(bar) bar.style.width=(max>0? Math.min(100,100*y/max):0)+'%';
+    if(mb){ var ctaTop=cta? cta.getBoundingClientRect().top : 1e9; mb.classList.toggle('show', y>700 && ctaTop>innerHeight); } }
+  addEventListener('scroll',f,{passive:true}); addEventListener('resize',f); f();
 })();
 </script></body></html>
