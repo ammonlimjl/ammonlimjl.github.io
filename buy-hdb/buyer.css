@@ -65,3 +65,195 @@
 @media(min-width:769px){.rv-page .hero{padding:48px;max-width:840px;margin:auto}.rv-page h1{font-size:58px}.rv-page .intro{font-size:18px}.rv-page .credentials{max-width:620px}.rv-page .benefits,.rv-page .review,.rv-page .process,.rv-page .closing{padding:40px 48px}.rv-page .benefit p,.rv-page .process p{font-size:16px}.rv-page .benefit strong{font-size:18px}.rv-page h2{font-size:36px}.rv-page .review blockquote{max-width:850px;font-size:30px}.rv-page .closing .button{max-width:400px}.rv-page .closing .fine{text-align:left}.rv-page .round{padding:24px 0}.rv-page .round h3{font-size:18px}}
 @media(max-width:768px){.rv-page{padding-top:72px}.rv-page h1{font-size:38px}.rv-page .hero{padding:28px 22px 23px}.rv-page .person img{width:45px;height:45px}.rv-page .benefits{display:block}.rv-page .closing h2{font-size:30px}.rv-page .shortlist{padding:22px 18px}.rv-page .process h2{font-size:27px}}
 .rv-page .benefits{display:block}.rv-page .benefit{max-width:850px}.rv-page .process .round p{margin:0}.rv-page .review cite{display:block}.rv-page .closing{margin-bottom:0}
+
+/* ─── November 2026 polish: buyer reviews, buyer cases, 3RV rounds, motion ─── */
+.rv-page .more-link{display:inline-flex;gap:8px;align-items:center;margin-top:20px;font:700 14px/1.4 Arial,sans-serif;color:#af4829;text-decoration:none}
+.rv-page .more-link span{transition:transform .2s ease}
+.rv-page .more-link:hover span{transform:translateX(4px)}
+
+/* Reviews: Carol's quote leads, two shorter quotes beside it */
+.rv-page .review-grid{display:grid;gap:14px}
+.rv-page .review-card{margin:0;background:#fff;border:1px solid #dfe3d8;border-radius:12px;padding:20px}
+.rv-page .review-card .stars{font-size:14px;margin-bottom:10px}
+.rv-page .review .review-card blockquote{font:17px/1.55 Georgia,serif;margin:0 0 14px;color:#26372d}
+.rv-page .review .review-feature{background:none;border:0;padding:0 0 6px}
+.rv-page .review .review-feature blockquote{font:22px/1.45 Georgia,serif}
+.rv-page .review-card .lnum{font-family:"Times New Roman",Times,serif;font-size:1.06em}
+.rv-page .review-card cite{font:12px/1.5 Arial,sans-serif;font-style:normal;color:#6d766b}
+
+/* Buyer cases: swipeable row on phones, three columns on desktop */
+.rv-page .cases{padding:28px 22px}
+.rv-page .cases>p{font-size:14px;line-height:1.6;max-width:560px}
+.rv-page .case-row{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:22px;margin:4px -22px 0;padding:0 22px 8px;scrollbar-width:none}
+.rv-page .case-row::-webkit-scrollbar{display:none}
+.rv-page .case-card{margin:0;scroll-snap-align:start;background:#fff;border:1px solid #dedfd5;border-radius:12px;overflow:hidden}
+.rv-page .case-img{position:relative;aspect-ratio:4/3;overflow:hidden;background:#e4e8df}
+.rv-page .case-img img{display:block;width:100%;height:100%;object-fit:cover}
+.rv-page .case-badge{position:absolute;left:12px;top:12px;background:#26372d;color:#faf9f6;font:700 10px/1 Arial,sans-serif;letter-spacing:.8px;text-transform:uppercase;padding:7px 10px;border-radius:999px}
+.rv-page .case-card figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:14px 16px}
+.rv-page .case-card strong{font:17px/1.3 Georgia,serif;color:#26372d}
+.rv-page .case-card figcaption span{font-size:12px;color:#6b736a;white-space:nowrap}
+
+/* 3RV: three connected rounds; the dots narrow from a wide search to one home */
+.rv-page .process-head p{max-width:640px}
+.rv-page .rounds{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:18px;position:relative}
+.rv-page .rounds>.round:not(:last-child)::after{content:"";position:absolute;left:19px;top:40px;bottom:-18px;width:2px;background:#26372d;transform-origin:top}
+.rv-page .rounds>.round:nth-child(2)::after{background:linear-gradient(#26372d,#b54c2b)}
+.rv-page .rounds>.round{display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start;padding:0;border:0;position:relative}
+.rv-page .rounds .round-num{position:relative;z-index:1;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#faf9f6;border:2px solid #26372d;font:italic 15px Georgia,serif;color:#26372d}
+.rv-page .rounds>.round:last-child .round-num{background:#b54c2b;border-color:#b54c2b;color:#fff}
+.rv-page .rounds>.round:last-child .round-card{border-color:#e8cdbf}
+.rv-page .round-card{background:#fff;border:1px solid #dedfd5;border-radius:12px;padding:18px 18px 20px;box-shadow:0 18px 40px -30px #26372d59}
+.rv-page .round-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.rv-page .round-label{font:700 10px/1 Arial,sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#7a837a}
+.rv-page .round-dots{display:grid;grid-template-columns:repeat(3,7px);gap:5px}
+.rv-page .round-dots i{display:block;width:7px;height:7px;border-radius:50%;background:#26372d}
+.rv-page .round-dots i.drop{background:#d6dbd1}
+.rv-page .round-dots i.pick{background:#b54c2b;box-shadow:0 0 0 3px #b54c2b33}
+.rv-page .rounds .round h3{font:22px/1.2 Georgia,serif;margin:0 0 8px;color:#26372d}
+.rv-page .rounds .round p{margin:0;line-height:1.6}
+
+@media(min-width:769px){
+  .rv-page .cases{padding:40px 48px}
+  .rv-page .case-row{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;margin:8px 0 0;padding:0;gap:20px}
+  .rv-page .review-grid{grid-template-columns:1.2fr 1fr;gap:18px 28px;align-items:start}
+  .rv-page .review-feature{grid-row:span 2}
+  .rv-page .review .review-feature blockquote{font-size:30px}
+  .rv-page .rounds{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:34px}
+  .rv-page .rounds>.round:not(:last-child)::after{left:calc(50% + 20px);right:calc(-50% - 4px);top:19px;bottom:auto;width:auto;height:2px;transform-origin:left}
+  .rv-page .rounds>.round:nth-child(2)::after{background:linear-gradient(90deg,#26372d,#b54c2b)}
+  .rv-page .rounds>.round{grid-template-columns:1fr;gap:16px;justify-items:center}
+  .rv-page .rounds>.round>.round-card{justify-self:stretch;height:100%}
+  .rv-page .round-card{padding:24px 24px 26px}
+}
+
+/* Motion: only when the visitor has not asked for reduced motion and buyer-motion.js has run.
+   Without JavaScript every section shows in its final state. */
+@media(prefers-reduced-motion:no-preference){
+  .rv-page .button,.rv-page .review-card,.rv-page .round-card,.rv-page .case-card{transition:transform .25s ease,box-shadow .25s ease,background .2s ease}
+  .rv-page .button:hover{transform:translateY(-2px);box-shadow:0 14px 28px -16px #26372d99}
+  .rv-page .case-img img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .rv-page .case-card:hover img{transform:scale(1.05)}
+  .rv-page .case-card:hover,.rv-page .round-card:hover,.rv-page .review-card:not(.review-feature):hover{transform:translateY(-3px);box-shadow:0 22px 44px -28px #26372d73}
+
+  .rv-page.has-motion .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease var(--d,0ms),transform .7s cubic-bezier(.2,.7,.2,1) var(--d,0ms)}
+  .rv-page.has-motion .reveal.is-in{opacity:1;transform:none}
+
+  .rv-page.has-motion .rounds>.round::after{transform:scaleY(0);transition:transform .7s cubic-bezier(.65,0,.35,1) calc(var(--r) * 800ms + 250ms)}
+  .rv-page.has-motion .rounds.is-in>.round::after{transform:none}
+  .rv-page.has-motion .rounds:not(.is-in) .round-dots i{opacity:0}
+  .rv-page.has-motion .rounds.is-in .round-dots i{animation:dot-in .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--r) * 800ms + var(--k) * 45ms + 300ms)}
+  .rv-page.has-motion .rounds.is-in .round-dots i.drop{animation:dot-drop 1.3s ease both;animation-delay:calc(var(--r) * 800ms + var(--k) * 45ms + 300ms)}
+  .rv-page.has-motion .rounds.is-in .round-dots i.pick{animation:dot-in .45s cubic-bezier(.2,.7,.2,1) both,dot-pulse 1.2s ease-out both;animation-delay:calc(var(--r) * 800ms + var(--k) * 45ms + 300ms),calc(var(--r) * 800ms + 1100ms)}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:769px){
+  .rv-page.has-motion .rounds>.round::after{transform:scaleX(0)}
+  .rv-page.has-motion .rounds.is-in>.round::after{transform:none}
+}
+@keyframes dot-in{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes dot-drop{0%{opacity:0;transform:scale(.3);background:#26372d}30%{opacity:1;transform:none;background:#26372d}65%{background:#26372d}100%{opacity:1;transform:none;background:#d6dbd1}}
+@keyframes dot-pulse{0%{box-shadow:0 0 0 0 #b54c2b80}70%{box-shadow:0 0 0 9px #b54c2b00}100%{box-shadow:0 0 0 3px #b54c2b33}}
+
+/* 3RV sequence: each circle lights up as the line reaches it, then its dots appear.
+   Timing per round: circle at r x 800ms + 150ms, line to the next circle over the following 700ms. */
+@media(prefers-reduced-motion:no-preference){
+  .rv-page.has-motion .rounds:not(.is-in) .round-num{border-color:#cdd2c7;color:#9aa39a;background:#faf9f6;transform:scale(.85)}
+  .rv-page.has-motion .rounds.is-in .round-num{animation:node-on .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--r) * 800ms + 150ms)}
+  .rv-page.has-motion .rounds.is-in>.round:last-child .round-num{animation:node-final .55s cubic-bezier(.2,.7,.2,1) both,node-pulse 1.4s ease-out both;animation-delay:1750ms,2050ms}
+  .rv-page.has-motion .rounds:not(.is-in)>.round:last-child .round-card{border-color:#dedfd5}
+  .rv-page.has-motion .rounds.is-in>.round:last-child .round-card{animation:card-final .8s ease both;animation-delay:1900ms}
+}
+@keyframes node-on{from{border-color:#cdd2c7;color:#9aa39a;transform:scale(.85)}to{border-color:#26372d;color:#26372d;transform:none}}
+@keyframes node-final{from{border-color:#cdd2c7;color:#9aa39a;background:#faf9f6;transform:scale(.85)}60%{transform:scale(1.12)}to{border-color:#b54c2b;color:#fff;background:#b54c2b;transform:none}}
+@keyframes node-pulse{0%{box-shadow:0 0 0 0 #b54c2b66}70%{box-shadow:0 0 0 14px #b54c2b00}100%{box-shadow:0 0 0 0 #b54c2b00}}
+@keyframes card-final{from{border-color:#dedfd5}to{border-color:#e8cdbf}}
+
+/* Hero: headline, button, stats and Ammon's avatar beside an aerial photo of an HDB estate. On phones the
+   photo sits on top, kept short so the first button stays near the top of the screen. */
+.rv-page .shortlist-aside{display:none}
+.rv-page .hero{display:grid;gap:22px}
+.rv-page .hero-photo{order:-1;margin:0;border-radius:20px;overflow:hidden;aspect-ratio:4/3;background:#e4e8df}
+.rv-page .hero-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:60% 50%}
+.rv-page .hero-copy h1{margin-bottom:18px}
+@media(min-width:900px){
+  .rv-page .hero{max-width:1200px;padding:72px 40px 60px;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);column-gap:64px;align-items:center}
+  .rv-page .hero-photo{order:0;aspect-ratio:4/5;max-height:620px;border-radius:28px;box-shadow:0 40px 80px -50px #26372d99}
+  .rv-page .hero-copy .person{margin-top:4px}
+  .rv-page .hero-copy h1{font-size:56px}
+  .rv-page .hero-copy .intro{font-size:18px}
+
+  .rv-page .form-section{padding:56px 48px}
+  .rv-page .shortlist{max-width:1024px;padding:48px 52px;border-radius:16px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);column-gap:56px;
+    grid-template-rows:auto auto auto auto 1fr;box-shadow:0 30px 60px -42px #26372d47}
+  .rv-page .shortlist>*{grid-column:1}
+  .rv-page .shortlist>form{grid-column:2;grid-row:1 / -1;align-self:start;margin-top:-18px}
+  .rv-page .shortlist .step-count{font-size:12px;letter-spacing:1.4px}
+  .rv-page .shortlist h3{font-size:40px;line-height:1.15;margin:12px 0 16px}
+  .rv-page .shortlist>p{font-size:17px;line-height:1.6}
+  .rv-page .shortlist-aside{display:block;margin-top:6px;padding-top:24px;border-top:1px solid #e4e6dc}
+  .rv-page .shortlist-points{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:12px}
+  .rv-page .shortlist-points li{position:relative;padding-left:32px;font-size:15px;line-height:1.4;color:#26372d}
+  .rv-page .shortlist-points li::before{content:"";position:absolute;left:0;top:-1px;width:22px;height:22px;border-radius:50%;
+    background:#edf1e9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326372d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+  .rv-page .shortlist label{font-size:14px;margin:18px 0 0}
+  .rv-page .shortlist input{font-size:16px;height:54px;padding:14px 16px;margin-top:8px}
+  .rv-page .shortlist .button{min-height:56px;font-size:16px;margin-top:26px}
+  .rv-page .shortlist .note{font-size:13px;line-height:1.5}
+}
+/* Closing call to action: a rounded card with breathing room, so it no longer butts into the footer. */
+.rv-page .closing{border-radius:18px;margin:8px 16px 40px}
+@media(min-width:769px){.rv-page .closing{border-radius:24px;margin:16px auto 72px}}
+
+/* ─── December 2026: more photos ─── */
+/* How I help: three photo cards */
+.rv-page .benefits h2{margin:0 0 22px}
+.rv-page .benefit-grid{display:grid;gap:16px}
+.rv-page .benefits .benefit{display:block;margin:0;max-width:none;background:#fff;border:1px solid #dfe3d8;border-radius:14px;overflow:hidden}
+.rv-page .benefit-img{aspect-ratio:16/10;overflow:hidden;background:#e4e8df}
+.rv-page .benefit-img img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.rv-page .benefit-body{padding:18px 20px 22px}
+.rv-page .benefits .num{display:block;margin-bottom:6px}
+.rv-page .benefits .benefit strong{font-size:16px;margin-bottom:6px}
+.rv-page .benefits .benefit p{font-size:14px;line-height:1.6}
+@media(max-width:768px){.rv-page .benefit-img{aspect-ratio:2/1}}
+
+/* Working with me: portrait beside a short note */
+.rv-page .meet{padding:32px 22px;display:grid;gap:26px}
+.rv-page .meet-photo{border-radius:18px;overflow:hidden;aspect-ratio:4/5;max-height:440px;background:#e4e8df;box-shadow:0 30px 60px -44px #26372d99}
+.rv-page .meet-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 18%}
+.rv-page .meet p{font-size:15px;line-height:1.65}
+.rv-page .meet-points{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:12px}
+.rv-page .meet-points li{position:relative;padding-left:32px;font-size:15px;line-height:1.5;color:#26372d}
+.rv-page .meet-points li::before{content:"";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;
+  background:#edf1e9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2326372d' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/12px no-repeat}
+
+/* Buyer cases: a slow carousel that runs edge to edge (driven by /carousel.js) */
+/* The section itself spans the screen (content stays aligned) so it can clip the strip at the screen edges. */
+.rv-page .cases{overflow-x:clip;margin-inline:calc(50% - 50vw);padding-inline:calc(50vw - 50% + 22px)}
+.rv-page .case-row.is-carousel{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;
+  margin:8px calc(50% - 50vw) 0;padding:0 0 10px}
+.rv-page .case-row.is-carousel>.case-card{flex:0 0 min(300px,76vw)}
+
+/* Closing card: Punggol's blocks and LRT behind the call to action */
+.rv-page .closing{background:linear-gradient(#26372de6,#26372df5),url(/buy-hdb/punggol-estate.jpg) center/cover #26372d}
+
+@media(min-width:769px){
+  .rv-page .benefit-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .rv-page .benefit-body{padding:22px 24px 26px}
+  .rv-page .benefits .benefit strong{font-size:18px}
+  .rv-page .benefits .benefit p{font-size:15px}
+  .rv-page .meet{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:60px;align-items:center;padding:64px 48px}
+  .rv-page .meet-photo{max-height:none}
+  .rv-page .meet h2{font-size:36px}
+  .rv-page .meet p{font-size:17px}
+  .rv-page .meet-points li{font-size:16px}
+  .rv-page .cases{padding-inline:calc(50vw - 50% + 48px)}
+  .rv-page .case-row.is-carousel{gap:20px}
+  .rv-page .case-row.is-carousel>.case-card{flex-basis:320px}
+  .rv-page .closing{background:linear-gradient(100deg,#26372df7 0%,#26372de6 45%,#26372d80 100%),url(/buy-hdb/punggol-estate.jpg) center/cover #26372d}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  .rv-page .benefit-img img,.rv-page .meet-photo img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .rv-page .benefit:hover .benefit-img img{transform:scale(1.05)}
+}
