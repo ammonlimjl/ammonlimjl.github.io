@@ -91,4 +91,6 @@
     <priority>0.3</priority>
   </url>
   <url><loc>https://www.ammonlim.com/help/</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://www.ammonlim.com/research/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://www.ammonlim.com/research/newer-vs-older-hdb/</loc><lastmod>2026-12-21</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
