@@ -13,8 +13,8 @@ class Page(HTMLParser):
         if 'id' in a: self.ids.append(a['id'])
 ids_of=lru_cache(maxsize=None)(lambda path: set(Page(path.read_text()).ids))
 exists=lru_cache(maxsize=None)(lambda path: path.exists())
-blocks=[*root.glob('blocks/*/index.html'), *root.glob('blocks/*/*/index.html')]
-files=[root/'index.html', *root.glob('*/index.html'), *root.glob('towns/*/index.html'), *blocks]
+blocks=[root/'blocks/index.html', *root.glob('blocks/*/index.html'), *root.glob('blocks/*/*/index.html')]
+files=[root/'index.html', *(f for f in root.glob('*/index.html') if f not in blocks), *root.glob('towns/*/index.html'), *blocks]
 errors=[]; titles=[]
 for file in files:
     text=file.read_text(); page=Page(text); name=str(file.relative_to(root))

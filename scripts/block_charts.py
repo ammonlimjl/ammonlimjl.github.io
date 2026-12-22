@@ -74,7 +74,10 @@ def legend(items):
 def floor_dots(sales, bands, types, label):
     """sales: [(band, flat_type, price, is_recent, tip)]; bands from low to high."""
     prices = [s[2] for s in sales]
-    ax = ticks(min(prices), max(prices), 5)
+    low, high = min(prices), max(prices)
+    if high - low < 20000:  # one sale, or several at nearly the same price
+        low, high = low - 20000, high + 20000
+    ax = ticks(low, high, 5)
     lo, hi = ax[0], ax[-1]
     pos = lambda v: (v - lo) / (hi - lo) * 100
     rows = ''
@@ -150,25 +153,50 @@ def simplify(pts, tol):
     return [p for p, k in zip(pts, keep) if k]
 
 
-def school_rings(schools, label):
-    """schools: [(number, metres, bearing in radians, name, band)] around the block; rings at 1 km and 2 km."""
-    c, k = 170, 150 / 2000
-    out = f'<circle cx="{c}" cy="{c}" r="150" fill="#f7f8f4" stroke="{LINE}"/><circle cx="{c}" cy="{c}" r="75" fill="{SOFT}" stroke="#a9b7a6"/>'
-    out += f'<text x="{c}" y="{c - 79}" class="t" text-anchor="middle">1 km</text><text x="{c}" y="{c - 154}" class="t" text-anchor="middle">2 km</text>'
-    placed = []
-    for num, d, brg, name, band in schools:
-        x, y = c + d * k * math.sin(brg), c - d * k * math.cos(brg)
+def school_map(schools, home, mid, at, label):
+    """A street map with the lines 1 km and 2 km from the block's walls, and the grounds of each school. The streets are OneMap's, and
+    blocks.js loads them behind this drawing. The drawing is in metres from the middle of the block.
+    schools: [(number, metres, name, band, outline, middle)]; home: the block's outline; mid and at: its middle, in metres and as (lat, lon)."""
+    (cx, cy), wide = mid, 4400
+    k = wide / 440  # metres to a pixel when the map is 440 pixels wide; blocks.js corrects it for other widths
+    pts = lambda ring: ' '.join(f'{x - cx:.0f},{cy - y:.0f}' for x, y in ring)
+
+    def line(d):  # every point d metres from the block
+        out = []
+        for i in range(72):
+            u = (math.sin(i * math.pi / 36), math.cos(i * math.pi / 36))
+            p = max(home, key=lambda q: q[0] * u[0] + q[1] * u[1])
+            out.append((p[0] + d * u[0], p[1] + d * u[1]))
+        return out
+
+    two, one = line(2000), line(1000)
+    pin = lambda x, y, inner, more='': f'<g class="p" transform="translate({x - cx:.0f} {cy - y:.0f}) scale({k:g})"{more}>{inner}</g>'
+    out = f'<polygon class="z2" points="{pts(two)}"/><polygon class="z1" points="{pts(one)}"/>'
+    out += ''.join(f'<polygon class="g{band}" points="{pts(simplify(ring, 5))}"/>' for _, _, _, band, ring, _ in schools)
+    out += f'<polygon class="b" points="{pts(simplify(home, 1))}"/>'
+    out += pin(cx, cy, '<circle r="6.5" fill="#b54c2b" stroke="#fff" stroke-width="2"/>', ' data-tip="This block"')
+    placed = [(0, 0)]
+    for num, d, name, band, _, (mx, my) in schools:
+        x, y = x0, y0 = (mx - cx) / k, (cy - my) / k
         for _ in range(40):  # nudge apart numbers that would sit on top of each other
-            hit = next(((a, b) for a, b in placed + [(c, c)] if math.hypot(x - a, y - b) < 18), None)
+            hit = next(((a, b) for a, b in placed if math.hypot(x - a, y - b) < 18), None)
             if not hit:
                 break
-            ang = math.atan2(y - hit[1], x - hit[0]) if (x, y) != hit else brg
+            ang = math.atan2(y - hit[1], x - hit[0]) if (x, y) != hit else 0
             x, y = hit[0] + 18.5 * math.cos(ang), hit[1] + 18.5 * math.sin(ang)
         placed.append((x, y))
-        out += (f'<g data-tip="{e(f"{name}, about {d:,} m")}"><circle cx="{x:.1f}" cy="{y:.1f}" r="9" class="s{band}"/>'
-                f'<text x="{x:.1f}" y="{y + 3.6:.1f}" class="k{band}" text-anchor="middle">{num}</text></g>')
-    out += f'<circle cx="{c}" cy="{c}" r="6" fill="#b54c2b" stroke="#fff" stroke-width="2" data-tip="This block"/>'
-    return f'<svg class="blk-map" viewBox="0 0 340 340" role="img" aria-label="{e(label)}">{out}</svg>'
+        off = f' transform="translate({x - x0:.1f} {y - y0:.1f})"' if (x, y) != (x0, y0) else ''
+        out += pin(mx, my, f'<g{off}><circle r="9" class="s{band}"/><text y="3.6" class="k{band}" text-anchor="middle">{num}</text></g>',
+                   f' data-tip="{e(f"{name}, about {d:,} m")}"')
+    for ring, t in ((one, '1 km'), (two, '2 km')):  # the first spot on the line that is clear of the numbers and the zoom buttons, starting from the top
+        clear = lambda p: min(math.hypot((p[0] - cx) / k - a, (cy - p[1]) / k - b) for a, b in placed)
+        spots = [ring[(sign * n) % 72] for n in range(0, 37) for sign in (1, -1) if not 5 <= (sign * n) % 72 <= 14]
+        out += pin(*next((p for p in spots if clear(p) > 40), max(spots, key=clear)),
+                   f'<rect x="-19" y="-9" width="38" height="18" rx="9" fill="#fff"/><text class="m" y="4" text-anchor="middle">{t}</text>')
+    return (f'<div class="blk-geo" data-at="{at[0]:.6f},{at[1]:.6f}"><svg class="blk-map" viewBox="{-wide // 2} {-wide // 2} {wide} {wide}" role="img" aria-label="{e(label)}">{out}</svg></div>'
+            '<p class="blk-credit"><img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" width="16" height="16" alt="" loading="lazy" crossorigin="anonymous"> '
+            '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener noreferrer">OneMap</a> © contributors | '
+            '<a href="https://www.sla.gov.sg/" target="_blank" rel="noopener noreferrer">Singapore Land Authority</a></p>')
 
 
 def marker_spot(ring, taken):

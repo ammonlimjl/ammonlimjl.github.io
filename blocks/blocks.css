@@ -112,6 +112,25 @@ img.blk-map{border-radius:14px}
 .blk-map .k2{font:700 11px/1 Arial,sans-serif;fill:var(--ink)}
 .blk-map .s1{fill:var(--ink);stroke:#fff;stroke-width:1.5}
 .blk-map .s2{fill:#fff;stroke:#7d8a80;stroke-width:1.5}
+.blk-geo{position:relative;aspect-ratio:1;max-width:520px;margin:0 auto;border-radius:14px;overflow:hidden;background:#f4f3ee;isolation:isolate}
+.blk-geo .blk-map{position:absolute;inset:0;max-width:none;height:100%;margin:0}
+.blk-geo.near{touch-action:none;cursor:grab}
+.blk-geo.near:active{cursor:grabbing}
+.blk-tiles{position:absolute;inset:0;z-index:-1}
+.blk-tiles img{position:absolute;max-width:none;user-select:none;pointer-events:none}
+.blk-zoom{position:absolute;top:6px;right:6px;display:grid;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(38,55,45,.35)}
+.blk-zoom button{width:34px;height:34px;padding:0;border:0;background:#fff;color:var(--ink);font:400 22px/1 Arial,sans-serif;cursor:pointer}
+.blk-zoom button+button{border-top:1px solid var(--line)}
+.blk-zoom button:disabled{color:#b9c1b8;cursor:default}
+.blk-geo polygon{vector-effect:non-scaling-stroke}
+.blk-geo .z1{fill:rgba(38,55,45,.06);stroke:var(--ink);stroke-width:2.5}
+.blk-geo .z2{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-opacity:.65}
+.blk-geo .g1{fill:rgba(38,55,45,.38);stroke:var(--ink);stroke-width:1}
+.blk-geo .g2{fill:rgba(38,55,45,.16);stroke:#5f6a61;stroke-width:1}
+.blk-geo .b{fill:#b54c2b}
+.blk-geo .m{font-size:12px;stroke:none}
+.blk-credit{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px!important;color:var(--muted);margin:6px 0 0!important}
+.blk-credit a{color:inherit}
 .blk-split{display:grid;gap:22px;margin-top:14px}
 .blk-split h3{margin:0 0 8px;font:700 15px/1.4 Arial,sans-serif;color:var(--ink)}
 .blk-split h3:not(:first-child){margin-top:22px}
@@ -141,6 +160,11 @@ img.blk-map{border-radius:14px}
 .blk-index strong{display:block;font-size:16px;color:var(--clay)}
 .blk-index span{font-size:12px;color:var(--muted)}
 .blk-index [hidden],.blk-street[hidden]{display:none}
+.blk-towns{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.blk-towns a{display:block;padding:16px 18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none}
+.blk-towns a:hover{border-color:var(--clay)}
+.blk-towns strong{display:block;font-size:19px;color:var(--clay)}
+.blk-towns span{font-size:13px;color:var(--muted)}
 
 .blk-places{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .blk-places li{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px}

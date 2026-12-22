@@ -19,21 +19,29 @@ import argparse, collections, gc, html, json, math, multiprocessing, os, pathlib
 from datetime import date
 
 import block_charts as charts
-from block_places import KX, KY, ORIGIN, Places, box, centre, gap, outer_rings, xy
+from block_places import KX, KY, ORIGIN, REGIONS, Places, box, centre, gap, outer_rings, xy
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TOWNS = {'PG': ('PUNGGOL', 'Punggol', ('82',)), 'SK': ('SENGKANG', 'Sengkang', ('54', '79'))}
+# HDB's town code: name in HDB's data, name on the page, postal code prefixes, region (see block_places.py)
+TOWNS = {'PG': ('PUNGGOL', 'Punggol', ('82',), 'north-east'), 'SK': ('SENGKANG', 'Sengkang', ('54', '79'), 'north-east'),
+         'HG': ('HOUGANG', 'Hougang', ('53',), 'hougang'),
+         'WL': ('WOODLANDS', 'Woodlands', ('73',), 'north'), 'SB': ('SEMBAWANG', 'Sembawang', ('75', '76'), 'north'), 'YS': ('YISHUN', 'Yishun', ('76',), 'north'),
+         'BB': ('BUKIT BATOK', 'Bukit Batok', ('65',), 'west'), 'BP': ('BUKIT PANJANG', 'Bukit Panjang', ('67',), 'west'),
+         'CCK': ('CHOA CHU KANG', 'Choa Chu Kang', ('68',), 'west'), 'JE': ('JURONG EAST', 'Jurong East', ('60',), 'west'),
+         'JW': ('JURONG WEST', 'Jurong West', ('64', '61', '63'), 'west'), 'TG': ('TENGAH', 'Tengah', ('69',), 'west')}
 RENT = 'd_c9f57187485a850908655db0e8cfe651'
 RESALE, INFO, BUILDINGS, EXITS = ('d_8b84c4ee58e3cfc0ece0d773c8ca6abc', 'd_17f5382f26140b1fdae0ba2ef6239d2f',
                                   'd_16b157c52ed637edd6ba1232e026258d', 'd_b39d3a0871985372d7e1637193335da5')
 STREET_WORDS = {'CTRL': 'Central', 'DR': 'Drive', 'PL': 'Place', 'RD': 'Road', 'ST': 'Street', 'AVE': 'Avenue',
                 'CRES': 'Crescent', 'JLN': 'Jalan', 'CL': 'Close', 'LOR': 'Lorong', 'NTH': 'North', 'STH': 'South',
-                'BT': 'Bukit', 'TG': 'Tanjong', 'UPP': 'Upper'}
+                'BT': 'Bukit', 'TG': 'Tanjong', 'UPP': 'Upper', 'GDN': 'Garden', 'GDNS': 'Gardens', 'PK': 'Park', 'TER': 'Terrace'}
 STATION_NAMES = {'NE18': 'PUNGGOL COAST MRT STATION'}  # LTA's file still has the station code for the newest one
-LETTERS = 'ABCDEFGHIJ'
+LETTERS = 'ABCDEFGHIJKLMNOP'
+# Blocks being acquired for the Woodlands Checkpoint extension, so their flats can't be resold
+LEFT_OUT = {(str(n), 'MARSILING CRES') for n in (212, 213, 217, 218)} | {(str(n), 'MARSILING LANE') for n in (214, 215, 216)}
 SOLD_TYPES = [('1room_sold', '1-room'), ('2room_sold', '2-room'), ('3room_sold', '3-room'), ('4room_sold', '4-room'),
               ('5room_sold', '5-room'), ('exec_sold', 'Executive'), ('multigen_sold', 'Multi-generation'),
-              ('studio_apartment_sold', 'Community Care Apartment')]
+              ('studio_apartment_sold', 'Studio apartment')]
 FLAT_TYPE = {'1room_sold': '1 ROOM', '2room_sold': '2 ROOM', '3room_sold': '3 ROOM', '4room_sold': '4 ROOM',
              '5room_sold': '5 ROOM', 'exec_sold': 'EXECUTIVE', 'multigen_sold': 'MULTI-GENERATION'}
 TYPE_ORDER = ['1 ROOM', '2 ROOM', '3 ROOM', '4 ROOM', '5 ROOM', 'EXECUTIVE', 'MULTI-GENERATION']
@@ -121,6 +129,22 @@ def slug(blk, street):
     return re.sub(r'[^a-z0-9]+', '-', f'{blk} {street_name(street)}'.lower()).strip('-')
 
 
+def town_slug(label):
+    return label.lower().replace(' ', '-')
+
+
+def href(j, b, loc):
+    """Link from one of b's pages to block j, which may be in another town."""
+    return ('../' if loc[j]['town'] == b['town'] else f'../../{town_slug(loc[j]["town_label"])}/') + slug(*j) + '/'
+
+
+def crumbs_for(label):
+    """The way in to a town's list of blocks: its town guide where there is one, otherwise the list of towns."""
+    if (ROOT / 'towns' / town_slug(label)).is_dir():
+        return label, f'/towns/{town_slug(label)}/', 'All blocks', f'{label} blocks'
+    return 'Block prices', '/blocks/', label, label
+
+
 def money(v):
     return f'${round(v):,}'
 
@@ -162,7 +186,7 @@ def sales_table(rows, with_block=False, here=None, loc=None):
         extra = ''
         if with_block:
             k = (r['block'], r['street_name'])
-            extra = (f'<td><a href="../{slug(*k)}/">Blk {e(r["block"])}</a></td><td>{round(metres(loc[k]["at"], here["at"]) / 10) * 10} m</td>'
+            extra = (f'<td><a href="{href(k, here, loc)}">Blk {e(r["block"])}</a></td><td>{round(metres(loc[k]["at"], here["at"]) / 10) * 10} m</td>'
                      f'<td>{loc[k]["built"]}</td>')
         body.append(f'<tr>{extra}<td>{month_label(r["month"])}</td><td>{flat_label(r["flat_type"])}</td><td>{storey(r["storey_range"])}</td>'
                     f'<td>{float(r["floor_area_sqm"]):g} sqm</td><td>{e(r["flat_model"])}</td><td>{lease_left(r.get("remaining_lease"))}</td>'
@@ -217,6 +241,11 @@ def sold_homes(info):
     return sum(int(info.get(key) or 0) for key, _ in SOLD_TYPES)
 
 
+def studios(info):
+    """Studio apartments: sold to seniors on 30-year leases, and handed back to HDB instead of being resold."""
+    return int(info.get('studio_apartment_sold') or 0)
+
+
 def glance(k, b, ctx, lease_months, lease_start):
     """Three circle charts: the mix of flats, the lease left, and how much of the block has changed hands."""
     parts = [(lbl, int(b['info'].get(key) or 0), charts.TYPE_COLOUR.get(FLAT_TYPE.get(key), '#7d8a80')) for key, lbl in SOLD_TYPES if int(b['info'].get(key) or 0)]
@@ -228,7 +257,7 @@ def glance(k, b, ctx, lease_months, lease_start):
         left = f'{y} years' + (f' {m} month{"s" if m != 1 else ""}' if m else '')
         cards.append(f'<article class="blk-card"><h3>Lease left</h3>{charts.meter(lease_months / 1188, "#26372d", str(y), "of 99 years", f"{left} left of 99 years")}'
                      f'<p class="blk-ring-note">{left} left. The lease started in {lease_start}.</p></article>')
-    elif not ctx['history'][k]:
+    elif not ctx['history'][k] and not studios(b['info']):
         y = 99 - (ctx['year'] - b['built'])
         cards.append(f'<article class="blk-card"><h3>Lease left</h3>{charts.meter(y / 99, "#26372d", str(y), "of 99 years", f"About {y} years left of 99 years")}'
                      f'<p class="blk-ring-note">About {y} years left, estimated from when the block was completed in {b["built"]}.</p></article>')
@@ -237,15 +266,15 @@ def glance(k, b, ctx, lease_months, lease_start):
         cards.append(f'<article class="blk-card"><h3>Five-year MOP</h3>{charts.meter(done / 5, "#b54c2b", str(mop), "MOP year", f"About {done} of 5 years done")}'
                      f'<p class="blk-ring-note">{f"Flats here should start reaching their MOP around {mop}" if mop > ctx["year"] else f"Flats here are only now reaching their MOP"}, five years after the block was completed. '
                      f'The exact date depends on when each owner collected the keys.</p></article>')
-    n = len(ctx['sales24'][k])
+    n, homes = len(ctx['sales24'][k]), homes - studios(b['info'])
     rate, town = n / homes / 2 * 100, ctx['turnover'][b['town']]
-    if b['built'] <= ctx['year'] - 7:
+    if b['built'] <= ctx['year'] - 7 and ctx['history'][k]:
         gap = rate - town
         verdict = 'about as often as' if abs(gap) < .3 else 'more often than' if gap > 0 else 'less often than'
         note = (f'{plural(n, "resale")} in two years, or about {rate:.1f}% of the block a year. Across {b["town_label"]} it’s {town:.1f}%, '
                 f'so flats here change hands {verdict} in the rest of the town.' if n else f'No resales here in two years. Across {b["town_label"]}, about {town:.1f}% of homes sell each year.')
         cards.append(f'<article class="blk-card"><h3>Sold in the last two years</h3>{charts.meter(n / homes, "#b54c2b", f"{charts.f1(n / homes * 100)}%", "of homes", f"{plural(n, 'resale') if n else 'No resales'}, {homes} homes")}'
-                     f'<p class="blk-ring-note">{note}</p></article>')
+                     f'<p class="blk-ring-note">{note}{" Studio apartments aren’t counted, because they can’t be resold." if studios(b["info"]) else ""}</p></article>')
     return f'<section class="blk-section" id="glance"><h2>The block at a glance</h2><div class="blk-cards blk-rings">{"".join(cards)}</div></section>'
 
 
@@ -328,7 +357,7 @@ def rent_section(k, b, ctx, name):
     for t in has:
         bars = []
         mine = pick(here, t)
-        for label, vals, cls in (('This block', mine, 'here'), ('Blocks within 400 m', pick(near, t), 'near'), (f'All of {b["town_label"]}', pick(town, t), 'town')):
+        for label, vals, cls in (('This block', mine, 'here'), ('Blocks within 400 m', pick(near, t), 'near'), (f'All of {b["town_label"]}', pick(town, t) if ctx['town_sales'][b['town']] else [], 'town')):
             if vals:
                 bars.append((label, statistics.median(vals), money(statistics.median(vals)), cls, plural(len(vals), 'rental')))
         if not bars:
@@ -344,6 +373,13 @@ def rent_section(k, b, ctx, name):
             f'<p class="blk-note">These are the rents owners declared to HDB. Only Singapore Citizens can rent out a whole HDB flat, and only after the MOP and with HDB’s approval.</p></section>')
 
 
+# Tengah's own stations aren't in LTA's list until they open (LTA, March 2026: Stage 1 of the Jurong Region Line in mid-2028)
+RAIL_NEWS = {'Tengah': 'Tengah has no MRT station yet. The first ones are due in mid-2028, with the Jurong Region Line.'}
+# New schools MOE has announced, which a buyer with young children would want to know about
+SCHOOL_NEWS = {'Sembawang': 'Townsville Primary is due to move to East Canberra in 2029.', 'Yishun': 'MOE is planning a new primary school in Chencharu by 2031.',
+               'Woodlands': 'MOE is planning a new primary school in Woodlands North Coast by 2031.', 'Tengah': 'ACS (Primary) is due to open in Tengah in 2030.'}
+
+
 def schools_section(b, places, name):
     found = places.primary_schools(b['ring'])
     if not found:
@@ -356,14 +392,29 @@ def schools_section(b, places, name):
     if two:
         shown = f'<ol class="blk-schools">{"".join(map(item, two))}</ol>'
         lists += f'<h3>1 to 2 km ({len(two)})</h3>{shown}'
-    rings = charts.school_rings([(num[n], d, brg, n, 1 if d <= 1000 else 2) for n, d, brg in found],
-                                f'Primary schools around {name}: {len(one)} within 1 km and {len(two)} between 1 and 2 km. They are listed beside the map.')
+    mid = centre(b['ring'])
+    drawn = charts.school_map([(num[n], d, n, 1 if d <= 1000 else 2, ring, centre(ring)) for n, d, ring in found], b['ring'], mid,
+                              (mid[1] / KY + ORIGIN[1], mid[0] / KX + ORIGIN[0]),
+                              f'Map of the primary schools around {name}: {len(one)} within 1 km and {len(two)} between 1 and 2 km. They are listed beside the map.')
+    moving = places.schools_moving(b['ring'])
+    news = f'<p class="blk-note"><strong>What’s changing:</strong> {" and ".join(moving)}{", so I’ve measured from the new site" + ("s" if len(moving) > 1 else "") + ". " if moving else ""}{SCHOOL_NEWS.get(b["town_label"], "")}</p>'
+    news = news if moving or b['town_label'] in SCHOOL_NEWS else ''
     return (f'<section class="blk-section" id="schools"><h2>Primary schools within 1 km and 2 km</h2>'
             f'<p class="blk-period">When a school has more applicants than places, MOE gives Singapore Citizens within 1 km priority, then those 1 to 2 km away.</p>'
-            f'<div class="blk-split"><div>{rings}</div><div>{lists}</div></div>'
-            f'<p class="blk-note">My distances are estimates, measured from the edge of the school’s grounds to this block. MOE goes by the '
+            f'<div class="blk-split"><div>{drawn}</div><div>{lists}</div></div>'
+            f'{news}<p class="blk-note">My distances are estimates, measured from the edge of the school’s grounds to this block. MOE goes by the '
             f'<a href="https://www.onemap.gov.sg/school" target="_blank" rel="noopener">OneMap School Query</a>, so check there before you count on a school. '
             f'Your child also has to live at the address for at least 30 months. From the 2027 exercise, most schools will set aside 60 places in Phase 2C, up from 40.</p></section>')
+
+
+def carpark_name(address):
+    """A car park's address as HDB lists it, tidied up: "BLK 121A TO B, 122A TO B TENGAH GARDEN WALK" to "Blk 121A to B, 122A to B Tengah Garden Walk"."""
+    out = street_name(re.sub(r'\s*,\s*', ', ', re.sub(r'\s*([-/])\s*', r'\1', address.strip(' -,').replace('BLKS', 'BLK'))).replace('BLK', 'Blk'))
+    out = 'Blk ' + out if out[0].isdigit() else out
+    out = re.sub(r'\bBlk (\S+)', lambda m: 'Blk ' + m[1].upper(), out)
+    out = re.sub(r'\b(To|And|Between)\b', lambda m: m[1].lower(), out, flags=re.I)
+    out = re.sub(r'\b(\w+ \w+(?: \w+)?) \1\b', r'\1', re.sub(r'\s+Mscp\b', '', out, flags=re.I))
+    return re.sub(r'\b(\d+\w*) \1\b', r'\1', re.sub(r'(\d[\w/]*),(?= [A-Z][a-z])', r'\1', out))
 
 
 def nearby_section(b, places):
@@ -380,8 +431,7 @@ def nearby_section(b, places):
                                                + ' Counts the ones in HDB blocks.</small>') if pre else '<p>None in HDB blocks within 500 m</p>') + '</li>')
     cp, _ = places.carpark(b['ring'])
     kind = cp['car_park_type'].capitalize().replace('car park', '').strip().rstrip('-')
-    where = re.sub(r'\bBlk (\S+)', lambda m: 'Blk ' + m.group(1).upper(), street_name(cp['address'].replace('BLK', 'Blk')))
-    where = re.sub(r'\b(\w+ \w+) \1\b', r'\1', where)
+    where = carpark_name(cp['address'])
     hours = re.search(r'([\d.]+[AP]M)-([\d.]+[AP]M)', cp['free_parking'])
     free = f'Free on Sundays and public holidays, {hours.group(1).lower()} to {hours.group(2).lower()}' if hours else 'No free parking hours'
     items.append(f'<li><h3>Nearest HDB car park</h3><p>{e(where)}</p><small>{e(kind)}. {free}. {"Night parking allowed" if cp["night_parking"] == "YES" else "No night parking"} for visitors.</small></li>')
@@ -445,9 +495,9 @@ def future_section(k, b, ctx, name):
         for i, (d, x) in enumerate(land['empty'], 1):
             ratio = f' Plot ratio {x["ratio"]}.' if re.match(r'[\d.]+$', x['ratio'] or '') else ''
             now = x['seen']['note'] if x['seen'] else 'Building work is shown on the map.' if x['works'] else ''
-            li += (f'<li><i>{i}</i><span><strong>{x["use"]}</strong>About {d} m to the {x["dir"]}{"," + beside[i - 1] if i - 1 in beside else ""}. {x["area"] / 10000:.1f} hectares.{ratio} {e(now)}</span></li>')
+            li += (f'<li><i>{i}</i><span><strong>{x["use"]}</strong>{"Right beside the block" if d < 10 else f"About {d} m to the {x['dir']}"}{"," + beside[i - 1] if i - 1 in beside else ""}. {x["area"] / 10000:.1f} hectares.{ratio} {e(now)}</span></li>')
         n = len(land['empty'])
-        text = (f'<p>There {"is 1 plot" if n == 1 else f"are {n} plots"} within 300 m with no permanent building, which could be built on one day. '
+        text = (f'<p>There {"is 1 plot" if n == 1 else f"are {n} plots"} within 300 m with little or nothing built on {"it" if n == 1 else "them"}, which could be built on one day. '
                 f'If a unit’s view matters to you, check which way it faces first.</p><ol class="blk-plots">{li}</ol>')
         if any(x['zone'] == 'RESERVE SITE' for _, x in land['empty']):
             text += '<p class="blk-reserve"><strong>What’s a reserve site?</strong> It’s land URA hasn’t decided a use for yet. It usually takes a while before anything is built on one, because the use has to be decided first.</p>'
@@ -466,7 +516,8 @@ def future_section(k, b, ctx, name):
 def page(k, b, ctx):
     blk, street = k
     name = f'Blk {blk} {street_name(street)}'
-    town_label, town_slug = b['town_label'], b['town_label'].lower()
+    town_label, town_path = b['town_label'], town_slug(b['town_label'])
+    up_name, up_url, list_name, _ = crumbs_for(town_label)
     rows = sorted(ctx['window_sales'][k], key=lambda r: (r['month'], r['resale_price']), reverse=True)
     lease_start = b['lease_start']
     own = ctx['window_sales'][k] + ctx['older_sales'][k]
@@ -485,7 +536,7 @@ def page(k, b, ctx):
     facts = [f'Postal code {b["postal"]}', f'Built {b["built"]}', lease_txt, f'{b["info"]["max_floor_lvl"]} storeys',
              f'{b["info"]["total_dwelling_units"]} homes', types_txt]
     st = ctx['stations'](b['at'])
-    station_txt = ' · '.join(f'{station_label(n)}, about {d} m' for n, d in st)
+    station_txt = ' · '.join(f'{station_label(n)}, about {d:,} m' for n, d in st)
     period = f'{month_label(ctx["months"][-1])} to {month_label(ctx["months"][0])}'
 
     same_age = ctx['same_age'](k, 400)
@@ -506,6 +557,11 @@ def page(k, b, ctx):
             comps = [r for j in ctx['same_age'](k, radius, years) for r in ctx['window_sales'][j] if r['flat_type'] in has]
             if len(comps) >= 5:
                 break
+        next_door = not ctx['town_sales'][b['town']]  # nothing in a new town like Tengah can be resold yet
+        for years, radius in ((5, 2000), (10, 2000), (10, 4000)) if next_door else ():
+            comps = [r for j in ctx['same_age'](k, radius, years, any_town=True) for r in ctx['window_sales'][j] if r['flat_type'] in has]
+            if len(comps) >= 5:
+                break
         ages = [ctx['loc'][(r['block'], r['street_name'])]['built'] for r in comps]
         built = f'built {min(ages)} to {max(ages)}' if comps and min(ages) != max(ages) else f'built {min(ages)}' if comps else ''
         kin = 'of a similar age ' if years == 2 else 'that are the closest in age '
@@ -513,13 +569,20 @@ def page(k, b, ctx):
         earlier = sorted(ctx['older_sales'][k], key=lambda r: r['month'], reverse=True)[:3]
         if ctx['history'][k]:
             why = f'<strong>No resale at {e(name)} in the last six months.</strong> '
+        elif b['built'] + 5 < ctx['year']:
+            why = f'<strong>No resale at {e(name)} since at least January 2017.</strong> ' + ('Many of the homes here are studio apartments, which go back to HDB instead of being resold. ' if studios(b['info'])
+                                                                                             else f'It only has {sold_homes(b["info"])} homes, so sales are rare. ' if sold_homes(b['info']) <= 30 else '')
         elif b['built'] + 5 > ctx['year']:
             why = f'<strong>{e(name)} hasn’t reached its MOP.</strong> It was completed in {b["built"]}, so flats here should start coming up for resale around {b["built"] + 5}. '
         else:
             why = f'<strong>No resale at {e(name)} yet.</strong> It was completed in {b["built"]}, so flats here are only now reaching their five-year MOP. '
+        far = max((metres(ctx['loc'][(r['block'], r['street_name'])]['at'], b['at']) for r in comps), default=0)
+        guide = 'the closest guide to prices here' if far <= 1500 else 'the closest I could find, so treat them as a rough guide'
+        if comps and earlier and far > 800:
+            guide += '. This block’s own last sales are listed further down'
         within = f'{radius} m' if radius < 1000 else f'{radius / 1000:g} km'
-        notice = (f'<div class="blk-notice">{why}Below {"is 1 recent sale" if len(comps) == 1 else f"are {len(comps)} recent sales"} of the same flat types at nearby blocks {kin}({built}, within {within}), '
-                  f'the closest guide to prices here.</div>' if comps else f'<div class="blk-notice">{why}I found no recent sales of the same flat types nearby, so message me for a valuation.</div>')
+        notice = (f'<div class="blk-notice">{why}Below {"is 1 recent sale" if len(comps) == 1 else f"are {len(comps)} recent sales"} of the same flat types at {"blocks in the towns next door " if next_door else "nearby blocks "}{kin}({built}, within {within}), '
+                  f'{"because nothing in " + town_label + " can be resold yet. Prices here could turn out quite different" if next_door else guide}.</div>' if comps else f'<div class="blk-notice">{why}I found no recent sales of the same flat types nearby, so message me for a valuation.</div>')
         sections.append(f'<section class="blk-section" id="prices"><h2>Prices near {e(name)}</h2><p class="blk-period">Sales from {period} · updated {ctx["updated"]}</p>{notice}{type_cards(comps) if comps else ""}</section>')
         if earlier:
             sections.append(f'<section class="blk-section" id="last"><h2>Last sales at this block</h2>{sales_table(earlier)}</section>')
@@ -536,20 +599,27 @@ def page(k, b, ctx):
                                                           ('schools', 'Schools'), ('nearby', 'Nearby'), ('future', 'What could change')) if i in ids)
 
     near = ctx['nearest'](k, 8)
-    near_html = ''.join(f'<li><a href="{"../" if ctx["loc"][j]["town"] == b["town"] else "../../" + ctx["loc"][j]["town_label"].lower() + "/"}{slug(*j)}/"><strong>Blk {e(j[0])}</strong> {e(street_name(j[1]))}</a>'
+    near_html = ''.join(f'<li><a href="{href(j, b, ctx["loc"])}"><strong>Blk {e(j[0])}</strong> {e(street_name(j[1]))}</a>'
                         f'<span>Built {ctx["loc"][j]["built"]} · {round(d / 10) * 10} m · {plural(len(ctx["window_sales"][j]), "sale") if ctx["window_sales"][j] else "no sales"} in 6 months</span></li>'
                         for d, j in near)
     sell_text = urllib.parse.quote(f'Hi Ammon, I own a flat at {name}. Could I get a valuation?')
     buy_text = urllib.parse.quote(f'Hi Ammon, I\'m looking to buy around {name}. Can we chat?')
     quota_text = urllib.parse.quote(f'Hi Ammon, could you check the EIP quota for {name}?')
+    if not lease_start and not ctx['history'][k] and not studios(b['info']) and b['built'] + 5 < ctx['year']:
+        lease_months = (99 - (ctx['year'] - b['built'])) * 12
+        lease_txt = f'about {lease_months // 12} years left on its lease'
+    old_enough = 95 - lease_months // 12 if lease_months else 0  # the age at which the lease lasts until 95
+    cover = (f'Here, that means a youngest buyer aged about {old_enough} or older. If you’re younger, the amounts are pro-rated, so work out your numbers before you make an offer.' if old_enough >= 25
+             else 'If it doesn’t, the amounts are pro-rated, so it’s worth checking your own case.')
     lease_note = (f'<section class="blk-section blk-lease"><h2>Lease and financing</h2><p>This block has {lease_txt}. You can use CPF and take an HDB loan in full '
-                  f'when the remaining lease covers the youngest buyer to age 95. If it doesn’t, the amounts are pro-rated, so it’s worth checking your own case.</p></section>') if lease_start else ''
+                  f'when the remaining lease covers the youngest buyer to age 95. {cover}</p></section>') if lease_txt else ''
     main = f'''<main id="main-content" class="blk-page">
 <header class="blk-hero"><div class="blk-wrap">
-  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="/towns/{town_slug}/">{town_label}</a><span class="crumb-sep">›</span><a href="/blocks/{town_slug}/">All blocks</a><span class="crumb-sep">›</span>{e(name)}</div>
+  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="{up_url}">{up_name}</a><span class="crumb-sep">›</span><a href="/blocks/{town_path}/">{list_name}</a><span class="crumb-sep">›</span>{e(name)}</div>
   <h1>{e(name)} <em>resale prices</em></h1>
   <ul class="blk-facts">{"".join(f"<li>{e(f)}</li>" for f in facts if f)}</ul>
   {f'<p class="blk-transport">Nearest stations: {e(station_txt)} (straight-line distance)</p>' if station_txt else ''}
+  {f'<p class="blk-transport">{RAIL_NEWS[b["town_label"]]}</p>' if b['town_label'] in RAIL_NEWS else ''}
   <div class="blk-jump" role="navigation" aria-label="On this page">{jump}</div>
 </div></header>
 <div class="blk-wrap">
@@ -563,7 +633,7 @@ def page(k, b, ctx):
 <div class="blk-two">{lease_note}
 <section class="blk-section blk-lease"><h2>Ethnic quota (EIP)</h2><p>Every block has limits by ethnic group, and for Singapore PRs who aren’t Malaysian. They’re updated each month, and they affect who can buy here and who you can sell to. Message me and I’ll check the latest for this block.</p>
 <a class="blk-link" href="https://wa.me/6580989441?text={quota_text}" target="_blank" rel="noopener">Ask me to check this block’s quota ↗</a></section></div>
-<section class="blk-section"><h2>Nearby blocks</h2><ul class="blk-near">{near_html}</ul><a class="blk-link" href="/blocks/{town_slug}/">See every block in {town_label}</a></section>
+<section class="blk-section"><h2>Nearby blocks</h2><ul class="blk-near">{near_html}</ul><a class="blk-link" href="/blocks/{town_path}/">See every block in {town_label}</a></section>
 <p class="blk-source">Sources: HDB resale prices, rental approvals, property, building and car park data, URA Master Plan 2025, LTA station exits, NEA hawker centres, MOE schools and ECDA preschools, all from data.gov.sg under the
 <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Open Data Licence</a>. School grounds, shops, parks and some buildings are © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Updated {ctx["updated"]}.
 Prices are indicative: each flat’s value depends on its floor, facing, condition and layout.</p>
@@ -575,11 +645,13 @@ Prices are indicative: each flat’s value depends on its floor, facing, conditi
 
 def render(k, b, ctx, shell):
     name, description, main = page(k, b, ctx)
-    url = f'https://www.ammonlim.com/blocks/{b["town_label"].lower()}/{slug(*k)}/'
+    town_path = town_slug(b['town_label'])
+    url = f'https://www.ammonlim.com/blocks/{town_path}/{slug(*k)}/'
+    up_name, up_url, _, list_name = crumbs_for(b['town_label'])
     crumbs = json.dumps({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.ammonlim.com/'},
-        {'@type': 'ListItem', 'position': 2, 'name': b['town_label'], 'item': f'https://www.ammonlim.com/towns/{b["town_label"].lower()}/'},
-        {'@type': 'ListItem', 'position': 3, 'name': f'{b["town_label"]} blocks', 'item': f'https://www.ammonlim.com/blocks/{b["town_label"].lower()}/'},
+        {'@type': 'ListItem', 'position': 2, 'name': up_name, 'item': f'https://www.ammonlim.com{up_url}'},
+        {'@type': 'ListItem', 'position': 3, 'name': list_name, 'item': f'https://www.ammonlim.com/blocks/{town_path}/'},
         {'@type': 'ListItem', 'position': 4, 'name': name, 'item': url}]}, indent=1)
     return document(f'{name} HDB Resale Prices | Ammon Lim', description, url, crumbs, main, shell)
 
@@ -606,69 +678,74 @@ def document(title, description, url, crumbs, main, shell):
 <link rel="stylesheet" href="/styles.css?v=20260930b">
 <link rel="stylesheet" href="/refresh.css?v=20261010green">
 <link rel="stylesheet" href="/analytics.css?v=20261026a">
-<link rel="stylesheet" href="/blocks/blocks.css?v=20261222a">
+<link rel="stylesheet" href="/blocks/blocks.css?v=20261222c">
 <script type="application/ld+json">
 {crumbs}
 </script>
 <script src="/analytics.js?v=20261221b" defer></script>
-<script src="/blocks/blocks.js?v=20261222a" defer></script>
+<script src="/blocks/blocks.js?v=20261222c" defer></script>
 </head>
 '''
     return head + shell['top'] + main + shell['bottom']
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--cache', required=True)
-    ap.add_argument('--only', nargs='*', help='"BLK STREET" pairs to build, e.g. "308A PUNGGOL WALK"')
-    ap.add_argument('--months', type=int, default=6)
-    ap.add_argument('--latest', help='latest month in the data, YYYY-MM (default: this month)')
-    ap.add_argument('--out', default=str(ROOT), help='folder to write to (default: this site)')
-    ap.add_argument('--plots', help='only write the list of plots to check to this file')
-    args = ap.parse_args()
-    cache = pathlib.Path(args.cache)
-    latest = args.latest or date.today().strftime('%Y-%m')
-
-    # Blocks, with their location and postal code
-    feats = geojson(BUILDINGS, cache / 'geo/hdb-buildings.geojson')
+def load_blocks(cache):
+    """Every block with sold flats in every town: {(block, street): details}, with its location and postal code."""
     by_no, outlines = collections.defaultdict(list), {}
-    for f in feats:
-        p = f['properties']
-        by_no[p['BLK_NO']].append((p['POSTAL_COD'], centroid(f['geometry']), max(outer_rings(f['geometry']), key=len)))
-        if 103.84 < by_no[p['BLK_NO']][-1][1][1] < 103.96 and 1.34 < by_no[p['BLK_NO']][-1][1][0] < 1.45:
-            outlines[(p['BLK_NO'], p['POSTAL_COD'])] = by_no[p['BLK_NO']][-1][2]
+    for f in geojson(BUILDINGS, cache / 'geo/hdb-buildings.geojson'):
+        p, at, ring = f['properties'], centroid(f['geometry']), max(outer_rings(f['geometry']), key=len)
+        by_no[p['BLK_NO']].append((p['POSTAL_COD'], p['ST_COD'], at, ring))
+        outlines[(p['BLK_NO'], p['POSTAL_COD'])] = (at, ring)
+    todo = [(r, t) for code, t in TOWNS.items() for r in datastore(INFO, {'bldg_contract_town': code}, cache / f'blocks/{code}.json')
+            if r['residential'] == 'Y' and sold_homes(r) and (r['blk_no'], r['street']) not in LEFT_OUT]  # rental-only blocks have nothing to resell
+    # The map has a code for each street instead of its name. Blocks that match only one building show which code goes with which street.
+    found = lambda r, t: [x for x in by_no.get(r['blk_no'], []) if x[0].startswith(t[2])]
+    votes = collections.defaultdict(collections.Counter)
+    for r, t in todo:
+        hits = found(r, t)
+        if len(hits) == 1:
+            votes[r['street']][hits[0][1]] += 1
+    code_of = {street: c.most_common(1)[0][0] for street, c in votes.items()}
+    taken = {c: street for street, c in code_of.items()}
     loc = {}
-    for code, (town, label, prefixes) in TOWNS.items():
-        for r in datastore(INFO, {'bldg_contract_town': code}, cache / f'blocks/{code}.json'):
-            if r['residential'] != 'Y' or not sold_homes(r):
-                continue  # rental-only blocks have nothing to resell
-            hits = [x for x in by_no.get(r['blk_no'], []) if x[0].startswith(prefixes)]
-            if len(hits) != 1:
-                print('skip (location not found):', r['blk_no'], r['street'])
-                continue
-            loc[(r['blk_no'], r['street'])] = {'town': town, 'town_label': label, 'info': r, 'postal': hits[0][0],
-                                               'at': hits[0][1], 'ring': hits[0][2], 'box': box(hits[0][2]), 'built': int(r['year_completed'])}
+    for r, t in todo:
+        town, label, _, region = t
+        hits = found(r, t)
+        if len(hits) > 1:
+            hits = [x for x in hits if x[1] == code_of.get(r['street'])] or [x for x in hits if taken.get(x[1], r['street']) == r['street']]
+        if len(hits) != 1:
+            print('skip (location not found):', town, r['blk_no'], r['street'], [x[:2] for x in found(r, t)])
+            continue
+        postal, _, at, ring = hits[0]
+        loc[(r['blk_no'], r['street'])] = {'town': town, 'town_label': label, 'region': region, 'info': r, 'postal': postal, 'at': at, 'ring': ring,
+                                           'box': box(ring), 'built': int(r['year_completed']), 'lease_start': None}
+    return loc, outlines
 
-    del feats, by_no, hits  # the whole country's outlines, which take up a lot of memory
 
-    # Resale transactions since 2017. Recent prices use the last six months; older sales fill in the trend and the last-sold list.
-    months24, window = set(months_back(latest, 24)), set(months_back(latest, args.months))
+def load_sales(region, loc, latest, months, cache):
+    """Resale transactions since 2017 and rents over the last year. Recent prices use the last six months; older sales fill in the trend
+    and the last-sold list. Towns outside the region only need their recent sales, for the blocks just over the border."""
+    months24, window = set(months_back(latest, 24)), set(months_back(latest, months))
     y, m = map(int, latest.split('-'))
     last_q = y * 4 + (m - 1) // 3
     quarters = [f'{q // 4}-Q{q % 4 + 1}' for q in range(last_q - 19, last_q + 1)]
     q_of = lambda mo: f'{mo[:4]}-Q{(int(mo[5:]) - 1) // 3 + 1}'
     sales, older, sales24, history, town_sales = (collections.defaultdict(list) for _ in range(5))
     by_quarter = collections.defaultdict(list)
-    for town, _, _ in TOWNS.values():
+    for town, _, _, where in TOWNS.values():
         for r in town_records(RESALE, town, cache / f'history/{town}.json'):
             k = (r['block'], r['street_name'])
             if r['month'] > latest:
+                continue
+            if where != region:
+                if r['month'] in window and k in loc:
+                    sales[k].append(r)
                 continue
             by_quarter[(r['town'], r['flat_type'], q_of(r['month']))].append(float(r['resale_price']))
             if k not in loc:
                 continue
             history[k].append(r)
-            loc[k].setdefault('lease_start', int(r['lease_commence_date']))
+            loc[k]['lease_start'] = loc[k]['lease_start'] or int(r['lease_commence_date'])
             if r['month'] in months24:
                 sales24[k].append(r)
                 if r['month'] in window:
@@ -676,12 +753,9 @@ def main():
                     town_sales[r['town']].append(r)
                 else:
                     older[k].append(r)
-    town_quarter = {key: statistics.median(v) for key, v in by_quarter.items() if len(v) >= 5}
 
-    # Whole-flat rentals over the last 12 months of data
-    rents, town_rents, rent_rows = collections.defaultdict(list), collections.defaultdict(list), []
-    for town, _, _ in TOWNS.values():
-        rent_rows += town_records(RENT, town, cache / f'rent/{town}.json')
+    rents, town_rents = collections.defaultdict(list), collections.defaultdict(list)
+    rent_rows = [r for town, *_ in TOWNS.values() for r in town_records(RENT, town, cache / f'rent/{town}.json')]
     rent_months = months_back(max(r['rent_approval_date'] for r in rent_rows), 12)
     for r in rent_rows:
         if r['rent_approval_date'] in rent_months:
@@ -690,15 +764,31 @@ def main():
 
     # How often flats change hands: blocks old enough to have been sellable for the whole two years
     turnover = {}
-    for town, _, _ in TOWNS.values():
+    for town in {t[0] for t in TOWNS.values() if t[3] == region}:
         old_enough = [k for k, b in loc.items() if b['town'] == town and b['built'] <= int(latest[:4]) - 7]
-        turnover[town] = sum(len(sales24[k]) for k in old_enough) / sum(sold_homes(loc[k]['info']) for k in old_enough) / 2 * 100
-    for b in loc.values():
-        b.setdefault('lease_start', None)
+        homes = sum(sold_homes(loc[k]['info']) - studios(loc[k]['info']) for k in old_enough)
+        turnover[town] = sum(len(sales24[k]) for k in old_enough) / homes / 2 * 100 if homes else 0
+    return {'window_sales': sales, 'older_sales': older, 'sales24': sales24, 'history': history, 'town_sales': town_sales, 'quarters': quarters,
+            'town_quarter': {key: statistics.median(v) for key, v in by_quarter.items() if len(v) >= 5}, 'rents': rents, 'town_rents': town_rents,
+            'rent_months': rent_months, 'turnover': turnover, 'months': sorted(window, reverse=True)}
 
-    exits = geojson(EXITS, cache / 'geo/mrt-exits.geojson')
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--cache', required=True)
+    ap.add_argument('--only', nargs='*', help='"BLK STREET" pairs to build, e.g. "308A PUNGGOL WALK"')
+    ap.add_argument('--region', choices=list(REGIONS), help='build one region (default: each in turn)')
+    ap.add_argument('--months', type=int, default=6)
+    ap.add_argument('--latest', help='latest month in the data, YYYY-MM (default: this month)')
+    ap.add_argument('--out', default=str(ROOT), help='folder to write to (default: this site)')
+    ap.add_argument('--plots', help='only write the list of plots to check to this file')
+    args = ap.parse_args()
+    cache = pathlib.Path(args.cache)
+    latest = args.latest or date.today().strftime('%Y-%m')
+    loc, outlines = load_blocks(cache)
+
     station_pts = collections.defaultdict(list)
-    for f in exits:
+    for f in geojson(EXITS, cache / 'geo/mrt-exits.geojson'):
         lon, lat = f['geometry']['coordinates'][:2]
         station_pts[STATION_NAMES.get(f['properties']['STATION_NA'], f['properties']['STATION_NA'])].append((lat, lon))
 
@@ -706,9 +796,9 @@ def main():
         best = sorted((min(metres(at, p) for p in pts), name) for name, pts in station_pts.items())
         return [(name, round(d / 10) * 10) for d, name in best[:n]]
 
-    def same_age(k, radius, years=2):
+    def same_age(k, radius, years=2, any_town=False):
         here = loc[k]
-        return [j for j, b in loc.items() if j != k and b['town'] == here['town'] and abs(b['built'] - here['built']) <= years
+        return [j for j, b in loc.items() if j != k and (any_town or b['town'] == here['town']) and abs(b['built'] - here['built']) <= years
                 and metres(b['at'], here['at']) <= radius]
 
     def nearest(k, n):
@@ -720,28 +810,36 @@ def main():
         y2, m2 = map(int, latest.split('-'))
         return (y2 - y1) * 12 + (m2 - m1)
 
-    places = Places(cache, outlines)
-    if places.missing_schools:
-        print('primary schools with no grounds on the map:', ', '.join(places.missing_schools))
-
-    ctx = {'out': pathlib.Path(args.out), 'maps': {}, 'beside': {}, 'places': places, 'station_pts': station_pts, 'sales24': sales24, 'history': history, 'quarters': quarters, 'town_quarter': town_quarter, 'turnover': turnover,
-           'rents': rents, 'town_rents': town_rents, 'rent_months': rent_months, 'months_since': months_since, 'window_sales': sales, 'older_sales': older, 'town_sales': town_sales, 'loc': loc, 'stations': stations,
-           'same_age': same_age, 'nearest': nearest, 'months': sorted(window, reverse=True), 'year': int(latest[:4]),
-           'updated': date.today().strftime('%-d %b %Y')}
-
     template = (ROOT / 'towns/punggol/index.html').read_text()
     body = template[template.index('<body>'):]
     shell = {'top': body[:body.index('<!-- ─── PAGE HEADER ─── -->')], 'bottom': body[body.index('</main>') + len('</main>'):]}
-
+    base = {'out': pathlib.Path(args.out), 'station_pts': station_pts, 'months_since': months_since, 'loc': loc, 'stations': stations,
+            'same_age': same_age, 'nearest': nearest, 'year': int(latest[:4]), 'updated': date.today().strftime('%-d %b %Y')}
     wanted = {tuple(s.split(' ', 1)) for s in (args.only or [])}
-    todo = [k for k in sorted(loc) if not wanted or k in wanted]
+    for region in [args.region] if args.region else REGIONS:
+        todo = [k for k in sorted(loc) if loc[k]['region'] == region and (not wanted or k in wanted)]
+        if todo:
+            build_region(region, todo, base, shell, outlines, latest, args, bool(wanted))
+    if not wanted and not args.plots:
+        write_hub(base, shell)
+        write_sitemap(loc, base['out'])
+
+
+def build_region(region, todo, base, shell, outlines, latest, args, partial):
+    south, west, north, east = REGIONS[region]
+    cache = pathlib.Path(args.cache)
+    places = Places(cache, {key: ring for key, (at, ring) in outlines.items() if south < at[0] < north and west < at[1] < east}, region,
+                    [b['at'] for b in base['loc'].values() if b['region'] == region])
+    if places.missing_schools:
+        print('primary schools with no grounds on the map:', ', '.join(places.missing_schools))
     if args.plots:
-        list_plots(todo, loc, places, pathlib.Path(args.plots))
+        list_plots(todo, base['loc'], places, pathlib.Path(args.plots))
         return
+    ctx = {**base, 'maps': {}, 'beside': {}, 'places': places, **load_sales(region, base['loc'], latest, args.months, cache)}
     jobs = max(1, min(os.cpu_count() // 2, 5)) if len(todo) > 40 else 1
     if jobs == 1:
         for k in todo:
-            write_block(k, loc[k], ctx, shell)
+            write_block(k, base['loc'][k], ctx, shell)
     else:
         gc.collect()
         gc.freeze()  # let the workers share this memory instead of each copying it
@@ -749,18 +847,19 @@ def main():
             for n, _ in enumerate(pool.imap_unordered(_one, todo, chunksize=8), 1):
                 if n % 200 == 0:
                     print(n, 'done', flush=True)
-    print(f'{len(todo)} block pages')
-    if not wanted:
-        for town, label, _ in TOWNS.values():
-            write_town(town, label, ctx, shell)
-        write_sitemap(loc, ctx['out'])
+        gc.unfreeze()
+    if not partial:
+        for town, label, _, where in TOWNS.values():
+            if where == region:
+                write_town(town, label, ctx, shell)
+    print(f'{region}: {len(todo)} block pages', flush=True)
 
 
 def list_plots(todo, loc, places, out):
     """Every plot the pages would list, so each one can be checked on an aerial photo (see scripts/block_plots.json)."""
     found = {}
     for k in todo:
-        for d, x in places.land(loc[k]['ring'])['empty']:
+        for d, x in places.empty_near(loc[k]['ring']):
             c = centre(x['ring'])
             f = found.setdefault(id(x['zone_item']), {'at': [round(c[1] / KY + ORIGIN[1], 5), round(c[0] / KX + ORIGIN[0], 5)], 'zone': x['zone'], 'ratio': x['ratio'], 'area': round(x['area']), 'works': x['works'],
                                                       'seen': bool(x['seen']), 'blocks': 0, 'nearest': (9999, ''), 'ring': [[round(p[1] / KY + ORIGIN[1], 6), round(p[0] / KX + ORIGIN[0], 6)] for p in x['ring']]})
@@ -778,7 +877,7 @@ def save(path, text):
 
 
 def write_block(k, b, ctx, shell):
-    out = ctx['out'] / 'blocks' / b['town_label'].lower() / slug(*k)
+    out = ctx['out'] / 'blocks' / town_slug(b['town_label']) / slug(*k)
     save(out / 'index.html', render(k, b, ctx, shell))
     save(out / 'map.svg', ctx['maps'].pop(k))
 
@@ -809,33 +908,60 @@ def write_town(town, label, ctx, shell):
             items += f'<li data-find="{e((k[0] + " " + street_name(street) + " " + b["postal"]).lower())}"><a href="{slug(*k)}/"><strong>{e(k[0])}</strong><span>{b["built"]} · {note}</span></a></li>'
         body += f'<section class="blk-section blk-street"><h2>{e(street_name(street))}</h2><ul class="blk-index">{items}</ul></section>'
     period = f'{month_label(ctx["months"][-1])} to {month_label(ctx["months"][0])}'
+    up_name, up_url, list_name, long_name = crumbs_for(label)
     main = f'''<main id="main-content" class="blk-page">
 <header class="blk-hero"><div class="blk-wrap">
-  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="/towns/{label.lower()}/">{label}</a><span class="crumb-sep">›</span>All blocks</div>
+  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="{up_url}">{up_name}</a><span class="crumb-sep">›</span>{list_name}</div>
   <h1>{label} HDB prices <em>block by block</em></h1>
-  <p class="blk-intro">Pick your block to see its recent sales, five-year trend, rents, primary schools and what could be built nearby. There are {len(mine)} blocks here, with {sales:,} resales from {period}.</p>
+  <p class="blk-intro">Pick your block to see its recent sales, five-year trend, rents, primary schools and what could be built nearby. There are {len(mine)} blocks here, {f'with {sales:,} resales from {period}' if sales else 'and none has reached its MOP yet'}.</p>
   <label class="blk-find"><span>Find a block</span><input type="search" placeholder="Block number, street or postal code" autocomplete="off" data-find-input></label>
   <p class="blk-find-none" hidden>No block matches that. Try just the number, like {e(sorted(mine, key=lambda x: number(x[0]))[0][0][0])}.</p>
 </div></header>
 <div class="blk-wrap">
 {body}
-<p class="blk-source">Each block shows the year it was completed and its resales from {period}. Source: HDB data from data.gov.sg under the
+<p class="blk-source">Each block shows the year it was completed{f' and its resales from {period}' if sales else ''}. Source: HDB data from data.gov.sg under the
 <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Open Data Licence</a>. Updated {ctx["updated"]}.</p>
 </div>
 </main>'''
-    url = f'https://www.ammonlim.com/blocks/{label.lower()}/'
+    url = f'https://www.ammonlim.com/blocks/{town_slug(label)}/'
     crumbs = json.dumps({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.ammonlim.com/'},
-        {'@type': 'ListItem', 'position': 2, 'name': label, 'item': f'https://www.ammonlim.com/towns/{label.lower()}/'},
-        {'@type': 'ListItem', 'position': 3, 'name': f'{label} blocks', 'item': url}]}, indent=1)
+        {'@type': 'ListItem', 'position': 2, 'name': up_name, 'item': f'https://www.ammonlim.com{up_url}'},
+        {'@type': 'ListItem', 'position': 3, 'name': long_name, 'item': url}]}, indent=1)
     text = f'Resale prices for all {len(mine)} HDB blocks in {label}: recent sales, five-year trends, rents, primary schools and future plans for each block.'
-    save(ctx['out'] / 'blocks' / label.lower() / 'index.html', document(f'{label} HDB Prices by Block | Ammon Lim', text, url, crumbs, main, shell))
+    save(ctx['out'] / 'blocks' / town_slug(label) / 'index.html', document(f'{label} HDB Prices by Block | Ammon Lim', text, url, crumbs, main, shell))
+
+
+def write_hub(ctx, shell):
+    """The list of towns, each linking to its own list of blocks."""
+    cards = ''
+    for town, label, *_ in sorted(TOWNS.values(), key=lambda t: t[1]):
+        mine = [b for b in ctx['loc'].values() if b['town'] == town]
+        years = [b['built'] for b in mine]
+        cards += (f'<li><a href="{town_slug(label)}/"><strong>{label}</strong><span>{len(mine):,} blocks, built {min(years)} to {max(years)}</span></a></li>')
+    main = f'''<main id="main-content" class="blk-page">
+<header class="blk-hero"><div class="blk-wrap">
+  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span>Block prices</div>
+  <h1>HDB prices <em>block by block</em></h1>
+  <p class="blk-intro">Every block has its own page, with its recent sales, five-year trend, rents, primary schools and what could be built nearby. Pick a town to find yours. I’ve started with the non-mature towns, and the rest will follow.</p>
+</div></header>
+<div class="blk-wrap">
+<section class="blk-section"><h2>Pick a town</h2><ul class="blk-towns">{cards}</ul></section>
+<p class="blk-source">Source: HDB data from data.gov.sg under the <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Open Data Licence</a>. Updated {ctx["updated"]}.</p>
+</div>
+</main>'''
+    url = 'https://www.ammonlim.com/blocks/'
+    crumbs = json.dumps({'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': 'https://www.ammonlim.com/'},
+        {'@type': 'ListItem', 'position': 2, 'name': 'Block prices', 'item': url}]}, indent=1)
+    text = 'Resale prices for HDB blocks in Singapore\u2019s non-mature towns: recent sales, five-year trends, rents, primary schools and future plans for each block.'
+    save(ctx['out'] / 'blocks/index.html', document('HDB Resale Prices by Block | Ammon Lim', text, url, crumbs, main, shell))
 
 
 def write_sitemap(loc, out):
     """Block pages get their own sitemap, so Search Console reports on them separately."""
     today = date.today().isoformat()
-    urls = [f'blocks/{label.lower()}/' for _, label, _ in TOWNS.values()] + [f'blocks/{b["town_label"].lower()}/{slug(*k)}/' for k, b in sorted(loc.items(), key=lambda x: (x[1]['town'], x[0][1], x[0][0]))]
+    urls = ['blocks/'] + [f'blocks/{town_slug(t[1])}/' for t in TOWNS.values()] + [f'blocks/{town_slug(b["town_label"])}/{slug(*k)}/' for k, b in sorted(loc.items(), key=lambda x: (x[1]['town'], x[0][1], x[0][0]))]
     rows = ''.join(f'  <url><loc>https://www.ammonlim.com/{u}</loc><lastmod>{today}</lastmod></url>\n' for u in urls)
     save(out / 'sitemap-blocks.xml', f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{rows}</urlset>\n')
 
