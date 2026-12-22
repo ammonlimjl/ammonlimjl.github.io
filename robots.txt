@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.ammonlim.com/sitemap.xml
+Sitemap: https://www.ammonlim.com/sitemap-blocks.xml

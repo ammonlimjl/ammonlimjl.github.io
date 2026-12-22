@@ -2,15 +2,19 @@
 from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, unquote
-import json, re, xml.etree.ElementTree as ET
-root = Path(__file__).resolve().parents[1]
+from functools import lru_cache
+import json, re, sys, xml.etree.ElementTree as ET
+root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 class Page(HTMLParser):
     def __init__(self, text):
         super().__init__(); self.tags=[]; self.ids=[]; self.feed(text)
     def handle_starttag(self, tag, attrs):
         a=dict(attrs); self.tags.append((tag,a))
         if 'id' in a: self.ids.append(a['id'])
-files=[root/'index.html', *root.glob('*/index.html'), *root.glob('towns/*/index.html')]
+ids_of=lru_cache(maxsize=None)(lambda path: set(Page(path.read_text()).ids))
+exists=lru_cache(maxsize=None)(lambda path: path.exists())
+blocks=[*root.glob('blocks/*/index.html'), *root.glob('blocks/*/*/index.html')]
+files=[root/'index.html', *root.glob('*/index.html'), *root.glob('towns/*/index.html'), *blocks]
 errors=[]; titles=[]
 for file in files:
     text=file.read_text(); page=Page(text); name=str(file.relative_to(root))
@@ -31,12 +35,14 @@ for file in files:
         if url.scheme or url.netloc: continue
         path=(root / unquote(url.path.lstrip('/'))) if url.path.startswith('/') else (file.parent / unquote(url.path)) if url.path else file
         if path.is_dir():path=path/'index.html'
-        check(path.exists(),'missing local target '+value)
-        if url.fragment and path.exists() and path.suffix=='.html':
-            check(url.fragment in Page(path.read_text()).ids,'missing anchor '+value)
+        check(exists(path),'missing local target '+value)
+        if url.fragment and exists(path) and path.suffix=='.html':
+            check(url.fragment in ids_of(path),'missing anchor '+value)
     check('art-band' not in text,'watercolor section remains')
 check(len(titles)==len(set(titles)),'duplicate page titles')
-urls=ET.parse(root/'sitemap.xml').getroot()
-check(len(urls)==len(files),'sitemap page count mismatch')
+address=lambda f: 'https://www.ammonlim.com/'+str(f.relative_to(root)).removesuffix('index.html')
+for name,pages in (('sitemap.xml',set(files)-set(blocks)|set(root.glob('research/*/index.html'))),('sitemap-blocks.xml',set(blocks))):
+    listed={u[0].text for u in ET.parse(root/name).getroot()}
+    check(listed=={address(f) for f in pages},'does not match the pages on the site')
 if errors: raise SystemExit('\n'.join(errors))
 print(f'PASS: {len(files)} pages; headings, landmarks, canonical URLs, unique titles, JSON-LD, local assets, links and fragments.')
