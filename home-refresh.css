@@ -31,3 +31,6 @@
 #cases #listingsGrid.is-carousel,.editorial-homepage #cases #listingsGrid.is-carousel{scroll-snap-type:none;scroll-behavior:auto;scrollbar-width:none;padding-bottom:4px}#cases #listingsGrid.is-carousel::-webkit-scrollbar{display:none}
 #cases{overflow-x:clip}#cases .listings-scroll-wrap.is-carousel-wrap{margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw)}#cases #listingsGrid.is-carousel,.editorial-homepage #cases #listingsGrid.is-carousel{margin-left:0;margin-right:0;max-width:none}
 @media(max-width:768px){#cases #listingsGrid.is-carousel>.listing-card,.editorial-homepage #cases #listingsGrid.is-carousel>.listing-card{flex:0 0 min(300px,78vw);width:min(300px,78vw)}}
+
+/* Block prices and listings take two columns each, so every row of cards is full. */
+@media (min-width:769px) { .editorial-homepage #explore .hub-card-wide { grid-column:span 2 } }
