@@ -653,7 +653,7 @@ def render(k, b, ctx, shell):
         {'@type': 'ListItem', 'position': 2, 'name': up_name, 'item': f'https://www.ammonlim.com{up_url}'},
         {'@type': 'ListItem', 'position': 3, 'name': list_name, 'item': f'https://www.ammonlim.com/blocks/{town_path}/'},
         {'@type': 'ListItem', 'position': 4, 'name': name, 'item': url}]}, indent=1)
-    return document(f'{name} HDB Resale Prices | Ammon Lim', description, url, crumbs, main, shell)
+    return document(f'{name} ({b["postal"]}) HDB Resale Prices | Ammon Lim', description, url, crumbs, main, shell)
 
 
 def document(title, description, url, crumbs, main, shell):
