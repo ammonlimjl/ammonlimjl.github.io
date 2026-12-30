@@ -112,11 +112,10 @@ def trend(quarters, line, dots, colour, label, town):
             out += f'<text x="{L + (i + 2) / n * (W - L - R):.1f}" y="{H - 8}" class="t" text-anchor="middle">{q[:4]}</text>'
     pts = [(x(i), y(line[q])) for i, q in enumerate(quarters) if q in line]
     out += f'<path d="M{"L".join(f"{a:.1f} {b:.1f}" for a, b in pts)}" class="town"/>'
-    for i, q in enumerate(quarters):
-        if q in line:
-            out += f'<rect x="{x(i) - (W - L - R) / n / 2:.1f}" y="{T}" width="{(W - L - R) / n:.1f}" height="{H - T - B}" fill="transparent" data-tip="{e(f"{town} median, {q[5:]} {q[:4]}: ${line[q]:,.0f}")}"/>'
-    for q, price, tip in dots:
-        out += f'<circle cx="{x(q - .5):.1f}" cy="{y(price):.1f}" r="4.5" fill="{colour}" stroke="#fff" stroke-width="1.5" data-tip="{e(tip)}"/>'
+    wide = (W - L - R) / n
+    bands = ''.join(f'<path d="M{x(i) - wide / 2:.1f} {T}h{wide:.1f}v{H - T - B}h-{wide:.1f}z" data-tip="{e(f"{town} median, {q[5:]} {q[:4]}: ${line[q]:,.0f}")}"/>' for i, q in enumerate(quarters) if q in line)
+    marks = ''.join(f'<circle cx="{x(q - .5):.1f}" cy="{y(price):.1f}" r="4.5" data-tip="{e(tip)}"/>' for q, price, tip in dots)
+    out += f'<g fill="transparent">{bands}</g><g fill="{colour}" stroke="#fff" stroke-width="1.5">{marks}</g>'
     return f'<svg class="blk-trend" viewBox="0 0 {W} {H}" role="img" aria-label="{e(label)}">{out}</svg>'
 
 

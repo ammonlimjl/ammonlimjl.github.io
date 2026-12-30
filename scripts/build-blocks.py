@@ -7,6 +7,7 @@ Data (all open, from data.gov.sg):
   - LTA MRT/LRT station exits       d_b39d3a0871985372d7e1637193335da5
   - HDB whole-flat rental approvals d_c9f57187485a850908655db0e8cfe651
   - Schools, amenities and zoning: see scripts/block_places.py. Charts: see scripts/block_charts.py.
+    The price, the drawn block and the estimate: see scripts/block_estimate.py, with blocks/estimate.js and estimate.css.
 
 Usage:
   python3 scripts/build-blocks.py --cache DIR [--only "308A PUNGGOL WALK" ...] [--months 6]
@@ -15,10 +16,11 @@ The cache folder keeps downloaded data between runs. For a monthly refresh, dele
 (places/ and geo/ change rarely, so clear those every few months). Keep it outside the site folder.
 Pages are written to blocks/<town>/<block-street>/index.html. Nothing here is personal data.
 """
-import argparse, collections, gc, html, json, math, multiprocessing, os, pathlib, re, statistics, time, urllib.parse, urllib.request
+import argparse, collections, functools, gc, html, json, math, multiprocessing, os, pathlib, re, statistics, time, urllib.parse, urllib.request
 from datetime import date
 
 import block_charts as charts
+import block_estimate as estimate
 from block_places import KX, KY, ORIGIN, REGIONS, Places, box, centre, gap, outer_rings, xy
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -199,19 +201,6 @@ def by_type(rows):
     for r in rows:
         groups[r['flat_type']].append(r)
     return sorted(groups.items(), key=lambda kv: TYPE_ORDER.index(kv[0]) if kv[0] in TYPE_ORDER else 99)
-
-
-def type_cards(rows):
-    cards = []
-    for t, rs in by_type(rows):
-        prices = [float(r['resale_price']) for r in rs]
-        latest = max(rs, key=lambda r: (r['month'], float(r['resale_price'])))
-        summary = f'Median of {len(rs)} sales · {money(min(prices))} to {money(max(prices))}' if len(rs) > 1 else 'One sale'
-        cards.append(f'<article class="blk-card"><h3>{flat_label(t)}</h3><p class="blk-big">{money(statistics.median(prices))}</p>'
-                     f'<p class="blk-sub">{summary}</p>'
-                     f'<p class="blk-latest">Latest: {money(float(latest["resale_price"]))}, storey {storey(latest["storey_range"])}, '
-                     f'{float(latest["floor_area_sqm"]):g} sqm, {month_label(latest["month"])}</p></article>')
-    return f'<div class="blk-cards">{"".join(cards)}</div>'
 
 
 def storey_table(rows):
@@ -435,7 +424,8 @@ def nearby_section(b, places):
     hours = re.search(r'([\d.]+[AP]M)-([\d.]+[AP]M)', cp['free_parking'])
     free = f'Free on Sundays and public holidays, {hours.group(1).lower()} to {hours.group(2).lower()}' if hours else 'No free parking hours'
     items.append(f'<li><h3>Nearest HDB car park</h3><p>{e(where)}</p><small>{e(kind)}. {free}. {"Night parking allowed" if cp["night_parking"] == "YES" else "No night parking"} for visitors.</small></li>')
-    return f'<section class="blk-section" id="nearby"><h2>What’s nearby</h2><p class="blk-period">Straight-line distances, so the walk will be a little longer.</p><ul class="blk-places">{"".join(items)}</ul></section>'
+    rail = f'<p class="blk-note">{RAIL_NEWS[b["town_label"]]}</p>' if b['town_label'] in RAIL_NEWS else ''
+    return f'<section class="blk-section" id="nearby"><h2>What’s nearby</h2><p class="blk-period">Straight-line distances, so the walk will be a little longer.</p><ul class="blk-places">{"".join(items)}</ul>{rail}</section>'
 
 
 def beside_plot(x, ctx):
@@ -513,12 +503,25 @@ def future_section(k, b, ctx, name):
             f'{checked}Check the latest on <a href="https://eservice.ura.gov.sg/maps/" target="_blank" rel="noopener">URA SPACE</a>.</p></section>')
 
 
+def why_no_sales(name, k, b, ctx):
+    """Why this block has no price of its own, for the note beside the price."""
+    if ctx['history'][k]:
+        last = max(ctx['history'][k], key=lambda r: r['month'])
+        return f'<strong>No resale at {e(name)} in the last six months.</strong> The last one was a {flat_label(last["flat_type"])} flat for {money(float(last["resale_price"]))} in {month_label(last["month"])}.'.replace('a Executive', 'an Executive')
+    if b['built'] + 5 < ctx['year']:
+        return f'<strong>No resale at {e(name)} since at least January 2017.</strong>' + (' Many of the homes here are studio apartments, which go back to HDB instead of being resold.' if studios(b['info'])
+                                                                                       else f' It only has {sold_homes(b["info"])} homes, so sales are rare.' if sold_homes(b['info']) <= 30 else '')
+    if b['built'] + 5 > ctx['year']:
+        return f'<strong>{e(name)} hasn’t reached its MOP.</strong> It was completed in {b["built"]}, so flats here should start coming up for resale around {b["built"] + 5}.'
+    return f'<strong>No resale at {e(name)} yet.</strong> It was completed in {b["built"]}, so flats here are only now reaching their five-year MOP.'
+
+
 def page(k, b, ctx):
     blk, street = k
-    name = f'Blk {blk} {street_name(street)}'
+    name, road = f'Blk {blk} {street_name(street)}', street_name(street)
     town_label, town_path = b['town_label'], town_slug(b['town_label'])
     up_name, up_url, list_name, _ = crumbs_for(town_label)
-    rows = sorted(ctx['window_sales'][k], key=lambda r: (r['month'], r['resale_price']), reverse=True)
+    rows = sorted(ctx['window_sales'][k], key=lambda r: (r['month'], float(r['resale_price'])), reverse=True)
     lease_start = b['lease_start']
     own = ctx['window_sales'][k] + ctx['older_sales'][k]
     lease_txt, lease_months = '', 0
@@ -532,78 +535,45 @@ def page(k, b, ctx):
     if not lease_txt and lease_start:
         lease_months = (99 - (ctx["year"] - lease_start)) * 12
         lease_txt = f'about {99 - (ctx["year"] - lease_start)} years left (lease from {lease_start})'
-    types_txt = ', '.join(lbl for key, lbl in SOLD_TYPES if int(b['info'].get(key) or 0) > 0)
-    facts = [f'Postal code {b["postal"]}', f'Built {b["built"]}', lease_txt, f'{b["info"]["max_floor_lvl"]} storeys',
-             f'{b["info"]["total_dwelling_units"]} homes', types_txt]
-    st = ctx['stations'](b['at'])
-    station_txt = ' · '.join(f'{station_label(n)}, about {d:,} m' for n, d in st)
     period = f'{month_label(ctx["months"][-1])} to {month_label(ctx["months"][0])}'
+    homes = {FLAT_TYPE[key]: int(b['info'].get(key) or 0) for key, _ in SOLD_TYPES if key in FLAT_TYPE and int(b['info'].get(key) or 0)}
+    types = [t for t in TYPE_ORDER if t in homes or any(r['flat_type'] == t for r in rows)]
+    groups = estimate.comparables(k, b, types, ctx)
+    est = estimate.Estimate(k, b, name, road, groups, homes, ctx)
+    look = estimate.swipe(glance(k, b, ctx, lease_months, lease_start))
+    trend = estimate.swipe(trend_section(k, b, ctx, name))
+    rent = estimate.swipe(rent_section(k, b, ctx, name))
 
-    same_age = ctx['same_age'](k, 400)
-    same_age_rows = [r for j in same_age for r in ctx['window_sales'][j]]
-    sections = []
-    look = glance(k, b, ctx, lease_months, lease_start)
-    trend = trend_section(k, b, ctx, name)
-    around = [rent_section(k, b, ctx, name), schools_section(b, ctx['places'], name), nearby_section(b, ctx['places']), future_section(k, b, ctx, name)]
+    away = lambda r: metres(ctx['loc'][(r['block'], r['street_name'])]['at'], b['at'])
+    floor = lambda r: est.floor(estimate.band_of(r))
+    their_floor = lambda r: storey(r['storey_range']).lstrip('0').replace(' 0', ' ')  # another block can be taller, so as HDB lists it
     if rows:
-        title_note = f'{len(rows)} resale{"s" if len(rows) != 1 else ""} from {period}'
-        sections.append(f'<section class="blk-section" id="prices"><h2>Prices at {e(name)}</h2><p class="blk-period">{title_note} · updated {ctx["updated"]}</p>{type_cards(rows)}</section>')
-        sections += [look, trend, floors_section('Prices by floor', ctx['sales24'][k], ctx)]
-        sections.append(f'<section class="blk-section" id="sales"><h2>All recent sales</h2>{sales_table(rows)}</section>')
-        sections.append(compare_section(rows, ctx['town_sales'][b['town']], same_age_rows, town_label))
+        why = ''
+        recent = (f'<section class="blk-section" id="sales"><h2>Recent sales at this block</h2><p class="blk-period">{plural(len(rows), "sale")} from {period} · updated {ctx["updated"]}</p>'
+                  f'{estimate.sale_rows(rows, floor, month_label)}{details("See the full table", sales_table(rows))}</section>')
+        every_floor = floors_section('Prices by floor', ctx['sales24'][k], ctx)
+        near_same_age = [r for j in ctx['same_age'](k, 400) for r in ctx['window_sales'][j]]
+        compare = estimate.swipe(compare_section(rows, ctx['town_sales'][b['town']], near_same_age, town_label))
     else:
-        has = {FLAT_TYPE[key] for key, _ in SOLD_TYPES if int(b['info'].get(key) or 0) > 0 and key in FLAT_TYPE}
-        for years, radius in ((2, 400), (2, 800), (5, 800), (5, 1500), (10, 1500), (10, 3000)):
-            comps = [r for j in ctx['same_age'](k, radius, years) for r in ctx['window_sales'][j] if r['flat_type'] in has]
-            if len(comps) >= 5:
-                break
-        next_door = not ctx['town_sales'][b['town']]  # nothing in a new town like Tengah can be resold yet
-        for years, radius in ((5, 2000), (10, 2000), (10, 4000)) if next_door else ():
-            comps = [r for j in ctx['same_age'](k, radius, years, any_town=True) for r in ctx['window_sales'][j] if r['flat_type'] in has]
-            if len(comps) >= 5:
-                break
-        ages = [ctx['loc'][(r['block'], r['street_name'])]['built'] for r in comps]
-        built = f'built {min(ages)} to {max(ages)}' if comps and min(ages) != max(ages) else f'built {min(ages)}' if comps else ''
-        kin = 'of a similar age ' if years == 2 else 'that are the closest in age '
-        comps = sorted(comps, key=lambda r: (metres(ctx['loc'][(r['block'], r['street_name'])]['at'], b['at']), r['month']))
+        why, compare, every_floor, recent = why_no_sales(name, k, b, ctx), '', '', ''
         earlier = sorted(ctx['older_sales'][k], key=lambda r: r['month'], reverse=True)[:3]
-        if ctx['history'][k]:
-            why = f'<strong>No resale at {e(name)} in the last six months.</strong> '
-        elif b['built'] + 5 < ctx['year']:
-            why = f'<strong>No resale at {e(name)} since at least January 2017.</strong> ' + ('Many of the homes here are studio apartments, which go back to HDB instead of being resold. ' if studios(b['info'])
-                                                                                             else f'It only has {sold_homes(b["info"])} homes, so sales are rare. ' if sold_homes(b['info']) <= 30 else '')
-        elif b['built'] + 5 > ctx['year']:
-            why = f'<strong>{e(name)} hasn’t reached its MOP.</strong> It was completed in {b["built"]}, so flats here should start coming up for resale around {b["built"] + 5}. '
-        else:
-            why = f'<strong>No resale at {e(name)} yet.</strong> It was completed in {b["built"]}, so flats here are only now reaching their five-year MOP. '
-        far = max((metres(ctx['loc'][(r['block'], r['street_name'])]['at'], b['at']) for r in comps), default=0)
-        guide = 'the closest guide to prices here' if far <= 1500 else 'the closest I could find, so treat them as a rough guide'
-        if comps and earlier and far > 800:
-            guide += '. This block’s own last sales are listed further down'
-        within = f'{radius} m' if radius < 1000 else f'{radius / 1000:g} km'
-        notice = (f'<div class="blk-notice">{why}Below {"is 1 recent sale" if len(comps) == 1 else f"are {len(comps)} recent sales"} of the same flat types at {"blocks in the towns next door " if next_door else "nearby blocks "}{kin}({built}, within {within}), '
-                  f'{"because nothing in " + town_label + " can be resold yet. Prices here could turn out quite different" if next_door else guide}.</div>' if comps else f'<div class="blk-notice">{why}I found no recent sales of the same flat types nearby, so message me for a valuation.</div>')
-        sections.append(f'<section class="blk-section" id="prices"><h2>Prices near {e(name)}</h2><p class="blk-period">Sales from {period} · updated {ctx["updated"]}</p>{notice}{type_cards(comps) if comps else ""}</section>')
         if earlier:
-            sections.append(f'<section class="blk-section" id="last"><h2>Last sales at this block</h2>{sales_table(earlier)}</section>')
-        sections += [look, trend]
+            recent = f'<section class="blk-section" id="last"><h2>Last sales at this block</h2>{estimate.sale_rows(earlier, floor, month_label)}</section>'
+        comps = sorted((r for g in groups.values() for r in g['rows']), key=lambda r: (away(r), r['month']))
         if comps:
-            sections.append(floors_section('Prices by floor nearby', comps, ctx, nearby=True))
-        shown = comps[:20]
-        more = f'<p class="blk-note">Showing the {len(shown)} closest of {len(comps)} sales. The prices above use all of them.</p>' if len(comps) > len(shown) else ''
-        if comps:
-            sections.append(f'<section class="blk-section" id="sales"><h2>Recent sales at {"same-age" if years == 2 else "nearby"} blocks{" nearby" if years == 2 else ""}</h2>{sales_table(shown, True, b, ctx["loc"])}{more}</section>')
-    sections += around
-    ids = set(re.findall(r'<section class="blk-section" id="([a-z]+)"', ''.join(sections)))
-    jump = ''.join(f'<a href="#{i}">{t}</a>' for i, t in (('prices', 'Prices'), ('trend', 'Five-year trend'), ('floors', 'By floor'), ('sales', 'Recent sales'), ('rent', 'Rent'),
-                                                          ('schools', 'Schools'), ('nearby', 'Nearby'), ('future', 'What could change')) if i in ids)
+            shown = comps[:20]
+            place = lambda r: f'<a href="{href((r["block"], r["street_name"]), b, ctx["loc"])}">Blk {e(r["block"])}</a>, {round(away(r) / 10) * 10:,} m away · '
+            more = f'<p class="blk-note">Showing the {len(shown)} closest of {len(comps)} sales. The prices above use all of them.</p>' if len(comps) > len(shown) else ''
+            recent += (f'<section class="blk-section" id="sales"><h2>Recent sales nearby</h2><p class="blk-period">{plural(len(comps), "sale")} of the same flat types from {period}, closest first · updated {ctx["updated"]}</p>'
+                       f'{estimate.sale_rows(shown[:6], their_floor, month_label, block=place)}{details("See the full table", sales_table(shown, True, b, ctx["loc"]) + more)}</section>')
+            every_floor = floors_section('Prices by floor nearby', comps, ctx, nearby=True)
+    fold = f'<details class="blk-details bx-fold"><summary>See every sale by floor{"" if rows else " nearby"}</summary>{every_floor}</details>' if every_floor else ''
+    schools, nearby, future = schools_section(b, ctx['places'], name), nearby_section(b, ctx['places']), future_section(k, b, ctx, name)
 
     near = ctx['nearest'](k, 8)
     near_html = ''.join(f'<li><a href="{href(j, b, ctx["loc"])}"><strong>Blk {e(j[0])}</strong> {e(street_name(j[1]))}</a>'
                         f'<span>Built {ctx["loc"][j]["built"]} · {round(d / 10) * 10} m · {plural(len(ctx["window_sales"][j]), "sale") if ctx["window_sales"][j] else "no sales"} in 6 months</span></li>'
                         for d, j in near)
-    sell_text = urllib.parse.quote(f'Hi Ammon, I own a flat at {name}. Could I get a valuation?')
-    buy_text = urllib.parse.quote(f'Hi Ammon, I\'m looking to buy around {name}. Can we chat?')
     quota_text = urllib.parse.quote(f'Hi Ammon, could you check the EIP quota for {name}?')
     if not lease_start and not ctx['history'][k] and not studios(b['info']) and b['built'] + 5 < ctx['year']:
         lease_months = (99 - (ctx['year'] - b['built'])) * 12
@@ -613,24 +583,33 @@ def page(k, b, ctx):
              else 'If it doesn’t, the amounts are pro-rated, so it’s worth checking your own case.')
     lease_note = (f'<section class="blk-section blk-lease"><h2>Lease and financing</h2><p>This block has {lease_txt}. You can use CPF and take an HDB loan in full '
                   f'when the remaining lease covers the youngest buyer to age 95. {cover}</p></section>') if lease_txt else ''
-    main = f'''<main id="main-content" class="blk-page">
-<header class="blk-hero"><div class="blk-wrap">
-  <div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="{up_url}">{up_name}</a><span class="crumb-sep">›</span><a href="/blocks/{town_path}/">{list_name}</a><span class="crumb-sep">›</span>{e(name)}</div>
-  <h1>{e(name)} <em>resale prices</em></h1>
-  <ul class="blk-facts">{"".join(f"<li>{e(f)}</li>" for f in facts if f)}</ul>
-  {f'<p class="blk-transport">Nearest stations: {e(station_txt)} (straight-line distance)</p>' if station_txt else ''}
-  {f'<p class="blk-transport">{RAIL_NEWS[b["town_label"]]}</p>' if b['town_label'] in RAIL_NEWS else ''}
-  <div class="blk-jump" role="navigation" aria-label="On this page">{jump}</div>
-</div></header>
-<div class="blk-wrap">
-{"".join(sections)}
-<section class="blk-section blk-cta" aria-label="Talk to Ammon">
-  <article><h2>Own a flat here?</h2><p>Send me your floor and flat type, and I’ll give you a free valuation based on {"this block’s recent sales and its nearby comparables" if ctx["window_sales"][k] else "recent sales at the closest blocks"}.</p>
-  <a class="blk-button" href="https://wa.me/6580989441?text={sell_text}" target="_blank" rel="noopener">Get a free valuation ↗</a></article>
-  <article><h2>Looking to buy around here?</h2><p>Tell me your budget and what matters most, and I’ll plan viewings around it. I’ll also tell you what I think each flat is worth.</p>
-  <a class="blk-button blk-button-light" href="https://wa.me/6580989441?text={buy_text}" target="_blank" rel="noopener">Chat with me on WhatsApp ↗</a></article>
-</section>
-<div class="blk-two">{lease_note}
+
+    st = ctx['stations'](b['at'])
+    facts = [('home', f'Built {b["built"]}', f'{b["info"]["max_floor_lvl"]} storeys, {int(b["info"]["total_dwelling_units"]):,} homes')]
+    if lease_months:
+        facts.append(('clock', f'{lease_months // 12} years left', 'on the lease'))
+    elif not studios(b['info']):
+        facts.append(('clock', f'{99 - (ctx["year"] - b["built"])} years left', 'on the lease, roughly'))
+    if st:
+        facts.append(('train', f'{st[0][1]:,} m', f'to {station_label(st[0][0])}'))
+    facts.append(('pin', b['postal'], 'postal code'))
+    crumbs = (f'<div class="breadcrumbs"><a href="/">Home</a><span class="crumb-sep">›</span><a href="{up_url}">{up_name}</a><span class="crumb-sep">›</span>'
+              f'<a href="/blocks/{town_path}/">{list_name}</a><span class="crumb-sep">›</span>{e(name)}</div>')
+    body = f'{recent}{trend}{compare}{fold}'
+    ids = set(re.findall(r'<section class="blk-section" id="([a-z]+)"', body + look + rent + schools + nearby + future))
+    jump = ''.join(f'<a href="#{i}">{t}</a>' for i, t in (('sales', 'Sales'), ('last', 'Last sales'), ('trend', 'Trend'), ('compare', 'Compare'), ('glance', 'The block'), ('rent', 'Rent'),
+                                                          ('schools', 'Schools'), ('nearby', 'Nearby'), ('future', 'What could change')) if i in ids)
+    main = f'''<main id="main-content" class="blk-page bx" data-name="{e(name)}">
+{est.hero(crumbs, estimate.fact_row(facts), why)}
+{est.tool()}
+{est.after()}
+<div class="blk-wrap"><div class="bx-jump" role="navigation" aria-label="On this page">{jump}</div>
+{body}
+{est.middle()}</div>
+<div class="bx-soft"><div class="blk-wrap">{look}{rent}</div></div>
+<div class="blk-wrap">{schools}{nearby}{future}</div>
+{est.final()}
+<div class="blk-wrap"><div class="blk-two">{lease_note}
 <section class="blk-section blk-lease"><h2>Ethnic quota (EIP)</h2><p>Every block has limits by ethnic group, and for Singapore PRs who aren’t Malaysian. They’re updated each month, and they affect who can buy here and who you can sell to. Message me and I’ll check the latest for this block.</p>
 <a class="blk-link" href="https://wa.me/6580989441?text={quota_text}" target="_blank" rel="noopener">Ask me to check this block’s quota ↗</a></section></div>
 <section class="blk-section"><h2>Nearby blocks</h2><ul class="blk-near">{near_html}</ul><a class="blk-link" href="/blocks/{town_path}/">See every block in {town_label}</a></section>
@@ -639,12 +618,21 @@ def page(k, b, ctx):
 Prices are indicative: each flat’s value depends on its floor, facing, condition and layout.</p>
 </div>
 </main>'''
-    description = (f'HDB resale prices at {name}, {town_label}: recent sales by floor, the five-year trend, rents, primary schools within 1 km, and what could be built nearby.')
-    return name, description, main
+    if rows:
+        r = rows[0]
+        description = (f'Latest sale at {name}: {flat_label(r["flat_type"])}, {money(float(r["resale_price"]))}, {month_label(r["month"])}. '
+                       f'See prices by floor, compare an asking price and estimate what your flat could sell for.')
+    elif groups:
+        o = est.opening()
+        description = (f'{flat_label(est.start)} flats near {name}, {town_label}, have been selling for around {o["price"]}. '
+                       + (f'This block should reach its MOP around {est.mop}. ' if est.mop else '') + 'Compare an asking price and see the nearest recent sales.')
+    else:
+        description = f'{name}, {town_label}: the flats in this block, rents, primary schools within 1 km and what could be built nearby.'
+    return name, description, main, est
 
 
 def render(k, b, ctx, shell):
-    name, description, main = page(k, b, ctx)
+    name, description, main, est = page(k, b, ctx)
     town_path = town_slug(b['town_label'])
     url = f'https://www.ammonlim.com/blocks/{town_path}/{slug(*k)}/'
     up_name, up_url, _, list_name = crumbs_for(b['town_label'])
@@ -653,10 +641,12 @@ def render(k, b, ctx, shell):
         {'@type': 'ListItem', 'position': 2, 'name': up_name, 'item': f'https://www.ammonlim.com{up_url}'},
         {'@type': 'ListItem', 'position': 3, 'name': list_name, 'item': f'https://www.ammonlim.com/blocks/{town_path}/'},
         {'@type': 'ListItem', 'position': 4, 'name': name, 'item': url}]}, indent=1)
-    return document(f'{name} ({b["postal"]}) HDB Resale Prices | Ammon Lim', description, url, crumbs, main, shell)
+    return document(f'{name} ({b["postal"]}) HDB Resale Prices | Ammon Lim', description, url, crumbs, main, {'top': shell['top'], 'bottom': est.bar(shell['bottom'])}, block=True)
 
 
-def document(title, description, url, crumbs, main, shell):
+def document(title, description, url, crumbs, main, shell, block=False):
+    extra = '<link rel="stylesheet" href="/blocks/estimate.css?v=20261230a">\n' if block else ''
+    script = '<script src="/blocks/estimate.js?v=20261230a" defer></script>\n' if block else ''
     head = f'''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -678,13 +668,13 @@ def document(title, description, url, crumbs, main, shell):
 <link rel="stylesheet" href="/styles.css?v=20260930b">
 <link rel="stylesheet" href="/refresh.css?v=20261010green">
 <link rel="stylesheet" href="/analytics.css?v=20261026a">
-<link rel="stylesheet" href="/blocks/blocks.css?v=20261222c">
-<script type="application/ld+json">
+<link rel="stylesheet" href="/blocks/blocks.css?v=20261230a">
+{extra}<script type="application/ld+json">
 {crumbs}
 </script>
 <script src="/analytics.js?v=20261221b" defer></script>
 <script src="/blocks/blocks.js?v=20261222c" defer></script>
-</head>
+{script}</head>
 '''
     return head + shell['top'] + main + shell['bottom']
 
@@ -796,14 +786,17 @@ def main():
         best = sorted((min(metres(at, p) for p in pts), name) for name, pts in station_pts.items())
         return [(name, round(d / 10) * 10) for d, name in best[:n]]
 
-    def same_age(k, radius, years=2, any_town=False):
-        here = loc[k]
-        return [j for j, b in loc.items() if j != k and (any_town or b['town'] == here['town']) and abs(b['built'] - here['built']) <= years
-                and metres(b['at'], here['at']) <= radius]
+    @functools.lru_cache(maxsize=2)
+    def around(k):
+        """Every other block, nearest first: [(metres, block)]."""
+        here = loc[k]['at']
+        return sorted((metres(o['at'], here), j) for j, o in loc.items() if j != k)
 
-    def nearest(k, n):
+    def same_age(k, radius, years=2):
         here = loc[k]
-        return sorted((metres(b['at'], here['at']), j) for j, b in loc.items() if j != k)[:n]
+        return [j for d, j in around(k) if d <= radius and loc[j]['town'] == here['town'] and abs(loc[j]['built'] - here['built']) <= years]
+
+    nearest = lambda k, n: around(k)[:n]
 
     def months_since(m):
         y1, m1 = map(int, m.split('-'))
@@ -814,7 +807,7 @@ def main():
     body = template[template.index('<body>'):]
     shell = {'top': body[:body.index('<!-- ─── PAGE HEADER ─── -->')], 'bottom': body[body.index('</main>') + len('</main>'):]}
     base = {'out': pathlib.Path(args.out), 'station_pts': station_pts, 'months_since': months_since, 'loc': loc, 'stations': stations,
-            'same_age': same_age, 'nearest': nearest, 'year': int(latest[:4]), 'updated': date.today().strftime('%-d %b %Y')}
+            'same_age': same_age, 'nearest': nearest, 'around': around, 'street_name': street_name, 'year': int(latest[:4]), 'updated': date.today().strftime('%-d %b %Y')}
     wanted = {tuple(s.split(' ', 1)) for s in (args.only or [])}
     for region in [args.region] if args.region else REGIONS:
         todo = [k for k in sorted(loc) if loc[k]['region'] == region and (not wanted or k in wanted)]
