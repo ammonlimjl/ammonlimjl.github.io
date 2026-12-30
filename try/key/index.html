@@ -11,8 +11,8 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css?v=20260930b">
 <link rel="stylesheet" href="/refresh.css?v=20261010green">
-<link rel="stylesheet" href="/try/try.css">
-<script src="/try/key/key.js" defer></script>
+<link rel="stylesheet" href="/try/try.css?v=20261231a">
+<script src="/try/key/key.js?v=20261231a" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
@@ -75,12 +75,13 @@
     <div class="key-card">
       <p class="key-big" id="key-big"></p>
       <button type="button" class="try-button try-second" id="key-copy">Copy</button>
-      <p class="key-mail">It belongs to <b id="key-mail"></b>. The program asks for this email and the key when you open it for the first time.</p>
+      <p class="key-mail">It belongs to <b id="key-mail"></b>. You’ll need this email and the key once on every computer.</p>
     </div>
     <p class="key-until" id="key-until"></p>
     <div class="key-computer">
-      <button type="button" class="btn-primary try-button" data-download>Download for Windows</button>
-      <p class="try-size">ZIP file of 4.2 GB. If it stops halfway, you can continue it in the list of downloads of your browser.</p>
+      <a class="btn-primary try-button" href="/try/BTO-Studio-Setup.exe" download="BTO Studio Setup.exe" data-setup>Download BTO Studio</a>
+      <p class="try-size">It’s a small file that fetches the rest by itself. You need about 4.7 GB of internet and 12 GB of free space.</p>
+      <p class="try-size"><button type="button" class="key-link" data-download>Take everything as one ZIP file instead (4.7 GB)</button></p>
     </div>
     <div class="key-phone">
       <p><strong>The program needs a Windows computer.</strong> Send the key and the link for the download to yourself and open them there.</p>
@@ -89,11 +90,16 @@
   </section>
   <section id="key-form" hidden>
     <h1>Download it <em>again</em></h1>
-    <p class="intro" id="key-form-words">Type in the email you ordered with and your key. This also works on another computer.</p>
+    <p class="intro" id="key-form-words">You can do this on another computer too, all you need is your email and your key.</p>
+    <div class="key-computer key-again">
+      <a class="btn-primary try-button" href="/try/BTO-Studio-Setup.exe" download="BTO Studio Setup.exe" data-setup>Download BTO Studio</a>
+      <p class="try-size">It’s a small file that fetches the rest by itself, about 4.7 GB. It asks for your email and your key when you open it.</p>
+      <h2>Or get the ZIP file</h2>
+    </div>
     <form class="key-card" novalidate>
       <label for="key-email">Your email</label><input id="key-email" name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required>
       <label for="key-key">Your key</label><input id="key-key" name="key" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" required>
-      <button type="submit" class="btn-primary try-button">Download</button>
+      <button type="submit" class="btn-primary try-button">Download the ZIP file</button>
       <p class="key-only-phone">The program needs a Windows computer, so please open this page there.</p>
     </form>
     <p class="try-size">Don’t have a key yet? <a href="/try/">Get the test version</a></p>
@@ -105,10 +111,18 @@
 <section class="try-wrap key-next">
   <h2>What comes next</h2>
   <ol class="try-steps">
-    <li><span>When the whole file has arrived, open your Downloads folder, right-click it and choose <b>Extract all</b>.</span></li>
-    <li><span>Open the new folder and double-click <b>Start BTO Studio</b>. If a blue window appears, click <b>More info</b> and then <b>Run anyway</b>.</span></li>
-    <li><span>Type in your email and your key. After that it opens by itself every time.</span></li>
+    <li><span>Open <b>BTO Studio Setup</b> in your Downloads folder. If your browser or Windows asks first, have a look below.</span></li>
+    <li><span>Type in your email and your key, and click <b>Install</b>. You can go on using your computer meanwhile. If the internet stops, it goes on by itself.</span></li>
+    <li><span>When it’s there, click <b>Open BTO Studio</b>. You’ll also find it on your desktop.</span></li>
   </ol>
+  <div class="try-faq key-faq">
+    <details><summary>My browser or Windows warns me</summary><p>That’s normal for a new program that only a few people have downloaded so far, because Windows doesn’t know me yet.</p><p>In Chrome, open the list of downloads at the top right, click the file and choose <b>Keep</b>. In Edge, point at the file, click the three dots and choose <b>Keep</b>, then <b>Show more</b> and <b>Keep anyway</b>. The words can be a little different on your computer.</p><p>When you open the file, a blue window may appear. Click <b>More info</b> there and then <b>Run anyway</b>.</p><p>Please only do this if you got the file from my page. If something looks different from what I describe here, ask me first.</p></details>
+    <details><summary>I took the ZIP file</summary><ol class="try-steps">
+      <li><span>When the whole file has arrived, open your Downloads folder, right-click it and choose <b>Extract all</b>.</span></li>
+      <li><span>Open the new folder and double-click <b>Start BTO Studio</b>. If a blue window appears, click <b>More info</b> and then <b>Run anyway</b>.</span></li>
+      <li><span>Type in your email and your key. After that it opens by itself every time.</span></li>
+    </ol><p>If the download stops halfway, you can continue it in the list of downloads of your browser.</p></details>
+  </div>
   <p>More about it and help with problems is on <a href="/try/">the page about the test version</a>. Please keep your key to yourself, it works on two computers.</p>
 </section>
 </main>

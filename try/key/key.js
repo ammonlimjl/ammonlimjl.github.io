@@ -52,5 +52,9 @@
     if (!pair.email || !pair.key) { problem('Please fill in your email and your key.'); by(pair.email ? 'key-key' : 'key-email').focus(); return; }
     download(e.submitter || e.target.querySelector('button'), pair);
   });
+  // on a Mac the same words as on a phone, the installer would be of no use there
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  if (/^mac/i.test(platform)) document.querySelector('[data-server]').classList.add('key-elsewhere');
+  document.querySelectorAll('[data-setup]').forEach(a => a.addEventListener('click', () => { problem(''); note.textContent = 'The small file goes into your Downloads folder. Open it there and it does the rest.'; }));
   if (session) wait(); else show('key-form');
 })();
