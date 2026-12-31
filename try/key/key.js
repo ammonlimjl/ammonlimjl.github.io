@@ -43,8 +43,8 @@
   by('key-copy').addEventListener('click', () => copy(mine.key, 'Your key is copied.'));
   document.querySelector('[data-download]').addEventListener('click', e => download(e.currentTarget, mine));
   by('key-send').addEventListener('click', async () => {
-    const text = `My key for BTO Studio: ${mine.key}\nMy email for it: ${mine.email}\nDownload on a Windows computer: https://www.ammonlim.com/try/key/`;
-    if (navigator.share) { try { await navigator.share({ title: 'My key for BTO Studio', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const text = `My key for my BTO Studio: ${mine.key}\nMy email for it: ${mine.email}\nDownload on a Windows computer: https://www.ammonlim.com/try/key/`;
+    if (navigator.share) { try { await navigator.share({ title: 'My key for my BTO Studio', text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
     copy(text, 'Your key and the link are copied. Paste them into a message to yourself.');
   });
   document.querySelector('#key-form form').addEventListener('submit', e => {
